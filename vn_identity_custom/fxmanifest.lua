@@ -12,7 +12,8 @@ files {
     'html/index.html',
     'html/style.css',
     'html/script.js',
-    'html/img/registration-characters.png'
+    'html/img/registration-characters.png',
+    'html/img/persian-vice-logo.png'
 }
 
 shared_script 'config.lua'
