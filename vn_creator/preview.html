@@ -97,9 +97,9 @@
         let pointer = null, last = null, yaw = 0, pitch = 0, zoom = 1;
         function updatePreviewCamera() { ped.style.transform = `translate(-50%,-50%) rotateX(${pitch}deg) rotateY(${yaw}deg) scale(${zoom})`; }
         hitbox.addEventListener('contextmenu', (event) => event.preventDefault());
-        hitbox.addEventListener('wheel', (event) => { event.preventDefault(); zoom = Math.max(.68, Math.min(1.5, zoom - event.deltaY * .001)); updatePreviewCamera(); }, { passive:false });
+        hitbox.addEventListener('wheel', (event) => { event.preventDefault(); zoom = Math.max(.72, Math.min(1.38, zoom - event.deltaY * .00075)); updatePreviewCamera(); }, { passive:false });
         hitbox.addEventListener('pointerdown', (event) => { if (event.button !== 0 && event.button !== 2) return; event.preventDefault(); pointer = event.button; last = [event.clientX,event.clientY]; hitbox.setPointerCapture(event.pointerId); });
-        hitbox.addEventListener('pointermove', (event) => { if (pointer === null || !last) return; const dx=event.clientX-last[0], dy=event.clientY-last[1]; last=[event.clientX,event.clientY]; if(pointer===0) yaw+=dx*.45; else pitch=Math.max(-18,Math.min(18,pitch-dy*.25)); updatePreviewCamera(); });
+        hitbox.addEventListener('pointermove', (event) => { if (pointer === null || !last) return; const dx=event.clientX-last[0], dy=event.clientY-last[1]; last=[event.clientX,event.clientY]; if(pointer===0) yaw-=dx*.35; else pitch=Math.max(-18,Math.min(18,pitch+dy*.2)); updatePreviewCamera(); });
         const stopDrag = () => { pointer=null; last=null; };
         hitbox.addEventListener('pointerup',stopDrag); hitbox.addEventListener('pointercancel',stopDrag); hitbox.addEventListener('lostpointercapture',stopDrag);
     </script>

@@ -753,8 +753,8 @@ RegisterNUICallback('jade_camera_drag', function(data, callback)
 
     local yaw = math.max(-80.0, math.min(80.0, tonumber(data.yaw) or 0.0))
     local pitch = math.max(-100.0, math.min(100.0, tonumber(data.pitch) or 0.0))
-    camHeading = (camHeading + yaw * 0.22) % 360.0
-    camPitch = math.max(-35.0, math.min(35.0, camPitch - pitch * 0.16))
+    camHeading = (camHeading - yaw * 0.18) % 360.0
+    camPitch = math.max(-35.0, math.min(35.0, camPitch + pitch * 0.13))
     updateCamera()
     callback('ok')
 end)
@@ -766,7 +766,7 @@ RegisterNUICallback('jade_camera_zoom', function(data, callback)
     end
 
     local delta = math.max(-240.0, math.min(240.0, tonumber(data.delta) or 0.0))
-    camZoomOffset = math.max(-2.0, math.min(3.5, camZoomOffset + delta * 0.006))
+    camZoomOffset = math.max(-2.0, math.min(3.5, camZoomOffset + delta * 0.0045))
     updateCamera()
     callback('ok')
 end)
