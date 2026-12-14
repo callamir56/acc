@@ -18,7 +18,8 @@
         .preview-ped .legs { position:absolute; left:50%; top:335px; display:flex; gap:12px; transform:translateX(-50%); }
         .preview-ped .legs i { width:56px; height:115px; border-radius:10px 10px 18px 18px; background:linear-gradient(100deg,#28222c,#17141c); }
         .preview-ped .ground { position:absolute; left:50%; bottom:0; width:300px; height:14px; transform:translateX(-50%); border-radius:50%; background:rgba(255,105,178,.15); filter:blur(13px); }
-        .preview .studio-topbar,.preview .creator-dock,.preview .cam-controls { z-index:4; }
+        .preview .studio-topbar,.preview .creator-dock { z-index:4; }
+        .preview .camera-hitbox { z-index:2; }
     </style>
 </head>
 <body class="preview">
@@ -35,10 +36,7 @@
                 <button class="randomize-btn" id="randomize"><span>✦</span> Randomize</button>
             </div>
         </header>
-        <div class="cam-controls">
-            <div class="cam-modes"><button class="cm active">Face</button><button class="cm">Upper</button><button class="cm">Full</button><button class="cm">Lower</button></div>
-            <div class="rotate-row"><button class="rot" aria-label="Rotate left">↶</button><button class="rot" aria-label="Rotate right">↷</button></div>
-        </div>
+        <div class="camera-hitbox" id="cameraHitbox" aria-label="Drag to rotate, scroll to zoom"></div>
         <section class="creator-dock">
             <header class="dock-heading"><div><p class="dock-kicker">APPEARANCE</p><h1>Character editor</h1></div></header>
             <nav class="category-rail"><ul class="cats" id="categories"></ul></nav>
@@ -93,8 +91,17 @@
         }
         showSamples(1);
         document.querySelectorAll('.gbtn').forEach((button) => button.addEventListener('click', () => document.querySelectorAll('.gbtn').forEach((b) => b.classList.toggle('active', b === button))));
-        document.querySelectorAll('.cm').forEach((button) => button.addEventListener('click', () => document.querySelectorAll('.cm').forEach((b) => b.classList.toggle('active', b === button))));
         document.getElementById('randomize').addEventListener('click', () => controls.querySelectorAll('input').forEach((input) => { input.value = Math.floor(Math.random() * 101); input.dispatchEvent(new Event('input')); }));
+        const hitbox = document.getElementById('cameraHitbox');
+        const ped = document.querySelector('.preview-ped');
+        let pointer = null, last = null, yaw = 0, pitch = 0, zoom = 1;
+        function updatePreviewCamera() { ped.style.transform = `translate(-50%,-50%) rotateX(${pitch}deg) rotateY(${yaw}deg) scale(${zoom})`; }
+        hitbox.addEventListener('contextmenu', (event) => event.preventDefault());
+        hitbox.addEventListener('wheel', (event) => { event.preventDefault(); zoom = Math.max(.68, Math.min(1.5, zoom - event.deltaY * .001)); updatePreviewCamera(); }, { passive:false });
+        hitbox.addEventListener('pointerdown', (event) => { if (event.button !== 0 && event.button !== 2) return; event.preventDefault(); pointer = event.button; last = [event.clientX,event.clientY]; hitbox.setPointerCapture(event.pointerId); });
+        hitbox.addEventListener('pointermove', (event) => { if (pointer === null || !last) return; const dx=event.clientX-last[0], dy=event.clientY-last[1]; last=[event.clientX,event.clientY]; if(pointer===0) yaw+=dx*.45; else pitch=Math.max(-18,Math.min(18,pitch-dy*.25)); updatePreviewCamera(); });
+        const stopDrag = () => { pointer=null; last=null; };
+        hitbox.addEventListener('pointerup',stopDrag); hitbox.addEventListener('pointercancel',stopDrag); hitbox.addEventListener('lostpointercapture',stopDrag);
     </script>
 </body>
 </html>

@@ -20,6 +20,8 @@ local cam = nil
 local camActive = false
 local camMode = 'full'
 local camHeading = 0.0
+local camZoomOffset = 0.0
+local camPitch = 0.0
 local originalHeading = 0.0
 
 local creatorSession = 0
@@ -131,12 +133,15 @@ local function updateCamera()
     local aimY = head.y
     local aimZ = head.z + preset.aimY
     local angle = math.rad(camHeading)
+    local distance = math.max(0.45, math.min(6.0, preset.zoom + camZoomOffset))
+    local pitch = math.rad(camPitch)
+    local horizontalDistance = math.cos(pitch) * distance
 
     SetCamCoord(
         cam,
-        aimX + math.sin(angle) * preset.zoom,
-        aimY + math.cos(angle) * preset.zoom,
-        aimZ + preset.offset
+        aimX + math.sin(angle) * horizontalDistance,
+        aimY + math.cos(angle) * horizontalDistance,
+        aimZ + math.sin(pitch) * distance + preset.offset
     )
     PointCamAtCoord(cam, aimX, aimY, aimZ)
 end
@@ -150,6 +155,8 @@ local function startCamera()
 
     camActive = true
     camHeading = 0.0
+    camZoomOffset = 0.0
+    camPitch = 0.0
     camMode = 'full'
     updateCamera()
 end
@@ -735,6 +742,32 @@ RegisterNUICallback('jade_camera', function(data, callback)
         camMode = data.mode
         updateCamera()
     end
+    callback('ok')
+end)
+
+RegisterNUICallback('jade_camera_drag', function(data, callback)
+    if not creatorOpen or savePending or not camActive or type(data) ~= 'table' then
+        callback('blocked')
+        return
+    end
+
+    local yaw = math.max(-80.0, math.min(80.0, tonumber(data.yaw) or 0.0))
+    local pitch = math.max(-100.0, math.min(100.0, tonumber(data.pitch) or 0.0))
+    camHeading = (camHeading + yaw * 0.22) % 360.0
+    camPitch = math.max(-35.0, math.min(35.0, camPitch - pitch * 0.16))
+    updateCamera()
+    callback('ok')
+end)
+
+RegisterNUICallback('jade_camera_zoom', function(data, callback)
+    if not creatorOpen or savePending or not camActive or type(data) ~= 'table' then
+        callback('blocked')
+        return
+    end
+
+    local delta = math.max(-240.0, math.min(240.0, tonumber(data.delta) or 0.0))
+    camZoomOffset = math.max(-2.0, math.min(3.5, camZoomOffset + delta * 0.006))
+    updateCamera()
     callback('ok')
 end)
 

@@ -23,7 +23,7 @@ function setSavingState(saving) {
     const saveLabel = saveButton && saveButton.querySelector('.save-label');
     if (saveButton) saveButton.disabled = isSaving;
     if (saveLabel) saveLabel.textContent = isSaving ? 'Saving…' : 'Save character';
-    document.querySelectorAll('.gbtn, .cm, .rot, #randomizeBtn, #cancelBtn, .slider input[type="range"]').forEach((control) => {
+    document.querySelectorAll('.gbtn, #randomizeBtn, #cancelBtn, .slider input[type="range"]').forEach((control) => {
         control.disabled = isSaving;
     });
 }
@@ -215,32 +215,59 @@ function syncSliders() {
 }
 
 
-document.querySelectorAll('.cm').forEach(btn => {
-    btn.addEventListener('click', () => {
-        document.querySelectorAll('.cm').forEach(b => b.classList.toggle('active', b === btn));
-        fetch(`https://${GetParentResourceName()}/jade_camera`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ mode: btn.dataset.mode })
+const cameraHitbox = document.getElementById('cameraHitbox');
+let cameraPointerId = null;
+let cameraDragButton = null;
+let previousPointer = null;
+let queuedCameraDelta = { yaw: 0, pitch: 0 };
+let cameraFramePending = false;
+
+if (cameraHitbox) {
+    cameraHitbox.addEventListener('contextmenu', (event) => event.preventDefault());
+    cameraHitbox.addEventListener('wheel', (event) => {
+        event.preventDefault();
+        if (isSaving) return;
+        nui('jade_camera_zoom', { delta: event.deltaY }).catch(() => {});
+    }, { passive: false });
+
+    cameraHitbox.addEventListener('pointerdown', (event) => {
+        if (isSaving || (event.button !== 0 && event.button !== 2)) return;
+        event.preventDefault();
+        cameraPointerId = event.pointerId;
+        cameraDragButton = event.button;
+        previousPointer = { x: event.clientX, y: event.clientY };
+        cameraHitbox.classList.add('dragging');
+        cameraHitbox.setPointerCapture(event.pointerId);
+    });
+
+    cameraHitbox.addEventListener('pointermove', (event) => {
+        if (event.pointerId !== cameraPointerId || !previousPointer || isSaving) return;
+        const dx = event.clientX - previousPointer.x;
+        const dy = event.clientY - previousPointer.y;
+        previousPointer = { x: event.clientX, y: event.clientY };
+        if (cameraDragButton === 0) queuedCameraDelta.yaw += dx;
+        if (cameraDragButton === 2) queuedCameraDelta.pitch += dy;
+        if (cameraFramePending) return;
+        cameraFramePending = true;
+        requestAnimationFrame(() => {
+            cameraFramePending = false;
+            const delta = queuedCameraDelta;
+            queuedCameraDelta = { yaw: 0, pitch: 0 };
+            if (delta.yaw || delta.pitch) nui('jade_camera_drag', delta).catch(() => {});
         });
     });
-});
 
-document.getElementById('rotLeft').addEventListener('click', () => {
-    fetch(`https://${GetParentResourceName()}/jade_rotate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ dir: 'left' })
-    });
-});
-
-document.getElementById('rotRight').addEventListener('click', () => {
-    fetch(`https://${GetParentResourceName()}/jade_rotate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ dir: 'right' })
-    });
-});
+    const endCameraDrag = (event) => {
+        if (event.pointerId !== cameraPointerId) return;
+        cameraPointerId = null;
+        cameraDragButton = null;
+        previousPointer = null;
+        cameraHitbox.classList.remove('dragging');
+    };
+    cameraHitbox.addEventListener('pointerup', endCameraDrag);
+    cameraHitbox.addEventListener('pointercancel', endCameraDrag);
+    cameraHitbox.addEventListener('lostpointercapture', endCameraDrag);
+}
 
 
 document.querySelectorAll('.gbtn').forEach(btn => {
