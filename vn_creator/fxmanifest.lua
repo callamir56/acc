@@ -12,7 +12,8 @@ files {
     'html/index.html',
     'html/style.css',
     'html/script.js',
-    'html/img/*.jpg'
+    'html/img/*.jpg',
+    'html/img/*.png'
 }
 
 shared_script 'config.lua'

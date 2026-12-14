@@ -42,7 +42,7 @@ Config.Cities = {
 
 Config.Rules = {
     enabled = true,
-    brand = 'VALERIAN',
+    brand = 'PERSIAN VICE',
     kicker = 'قرارداد شهروندی',
     title = 'قرارداد قوانین سرور',
     subtitle = 'لطفاً هر ۳۰ بند را با دقت بخوانید و سپس تیک بزنید.',

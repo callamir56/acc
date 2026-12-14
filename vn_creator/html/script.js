@@ -14,20 +14,32 @@ const serverSign = document.getElementById('serverSign');
 let selectedCity = null;
 let spawnBusy = false;
 let rulesBusy = false;
+let isSaving = false;
 let playerSignName = '';
+
+function setSavingState(saving) {
+    isSaving = saving === true;
+    const saveButton = document.getElementById('saveBtn');
+    const saveLabel = saveButton && saveButton.querySelector('.save-label');
+    if (saveButton) saveButton.disabled = isSaving;
+    if (saveLabel) saveLabel.textContent = isSaving ? 'Saving…' : 'Save character';
+    document.querySelectorAll('.gbtn, .cm, .rot, #randomizeBtn, #cancelBtn, .slider input[type="range"]').forEach((control) => {
+        control.disabled = isSaving;
+    });
+}
 
 
 const CATEGORIES = [
-    { key: 'base',      label: '●  Base',     ico: '●', match: (n) => ['sex','mom','dad'].includes(n) },
-    { key: 'face',      label: '◐  Face',     ico: '◐', match: (n) => /^(face|nose|cheek|jaw|chin|eye|lips|brow|neck|chin)/.test(n) },
-    { key: 'skin',      label: '◒  Skin',     ico: '◒', match: (n) => /^(skin|complexion|blemish|sun|freckle|mole|age)/.test(n) },
-    { key: 'hair',      label: '♆  Hair',     ico: '♆', match: (n) => /^hair/.test(n) },
-    { key: 'facial',    label: '▤  Facial hair & brows', ico: '▤', match: (n) => /^(beard|eyebrow)/.test(n) },
-    { key: 'makeup',    label: '✦  Makeup',   ico: '✦', match: (n) => /^(makeup|blush|lipstick|eyes)/.test(n) && !/^(eyes)/.test(n) },
-    { key: 'body',      label: '◬  Body',     ico: '◬', match: (n) => /^(chest|bodyb|arms)/.test(n) },
-    { key: 'top',       label: '☀  Tops',     ico: '☀', match: (n) => /^(tshirt|torso|decals)/.test(n) },
-    { key: 'bottom',    label: '⌁  Bottoms',  ico: '⌁', match: (n) => /^(pants|shoes)/.test(n) },
-    { key: 'accessory', label: '✧  Accessories', ico: '✧', match: (n) => /^(mask|bproof|chain|helmet|glasses|ears|watch|bracelet|bag)/.test(n) },
+    { key: 'base',      label: 'Basics',            ico: '◉', match: (n) => ['sex','mom','dad'].includes(n) },
+    { key: 'face',      label: 'Face shape',        ico: '◐', match: (n) => /^(face|nose|cheek|jaw|chin|eye|lips|brow|neck|chin)/.test(n) },
+    { key: 'skin',      label: 'Skin details',      ico: '◒', match: (n) => /^(skin|complexion|blemish|sun|freckle|mole|age)/.test(n) },
+    { key: 'hair',      label: 'Hair',              ico: '♆', match: (n) => /^hair/.test(n) },
+    { key: 'facial',    label: 'Facial hair',       ico: '▤', match: (n) => /^(beard|eyebrow)/.test(n) },
+    { key: 'makeup',    label: 'Makeup',            ico: '✦', match: (n) => /^(makeup|blush|lipstick|eyes)/.test(n) && !/^(eyes)/.test(n) },
+    { key: 'body',      label: 'Body',              ico: '◬', match: (n) => /^(chest|bodyb|arms)/.test(n) },
+    { key: 'top',       label: 'Upper outfit',      ico: '▱', match: (n) => /^(tshirt|torso|decals)/.test(n) },
+    { key: 'bottom',    label: 'Lower outfit',      ico: '⌁', match: (n) => /^(pants|shoes)/.test(n) },
+    { key: 'accessory', label: 'Accessories',       ico: '✧', match: (n) => /^(mask|bproof|chain|helmet|glasses|ears|watch|bracelet|bag)/.test(n) },
 ];
 
 let items = [];      
@@ -38,6 +50,7 @@ window.addEventListener('message', (event) => {
     const d = event.data || {};
     switch (d.action) {
         case 'open':
+            setSavingState(false);
             app.classList.remove('hidden');
             // First-time players must save — hide cancel
             if (d.firstTime) {
@@ -61,6 +74,9 @@ window.addEventListener('message', (event) => {
                 const cancel = document.getElementById('cancelBtn');
                 if (cancel) cancel.style.display = 'none';
             }
+            break;
+        case 'saving':
+            setSavingState(d.value === true);
             break;
         case 'randomized':
             for (const [name, val] of Object.entries(d.skin || {})) {
