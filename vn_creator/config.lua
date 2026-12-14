@@ -1,7 +1,5 @@
 Config = {}
 
--- Keep first-time players in the holding area while they build their character.
--- They are released here immediately after their skin has been saved.
 Config.FirstSpawn = vector4(-743.95, -2282.78, 13.06, 133.61)
 
 Config.FirstNeeds = {

@@ -523,8 +523,6 @@ RegisterNetEvent('jade_creator:saveResult', function(success, message, savedSkin
         if ESX then ESX.ShowNotification('~g~' .. (message or 'Character saved.')) end
 
         if firstTimeOpen then
-            -- Finish onboarding at the character's current first-spawn location.
-            -- City teleport and rules/signature screens are intentionally skipped.
             finishFirstSpawn()
         else
             closeCreator(true)
