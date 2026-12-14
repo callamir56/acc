@@ -7,9 +7,9 @@
     <link rel="stylesheet" href="html/style.css">
     <style>
         body.preview { background:#17101b; }
-        body.preview::after { content:''; position:fixed; inset:0; pointer-events:none; background:radial-gradient(ellipse at 50% 43%,rgba(255,102,177,.14),transparent 34%),linear-gradient(145deg,#17121a,#09080c); }
+        body.preview::after { content:''; position:fixed; inset:0; pointer-events:none; background:radial-gradient(ellipse at 50% 43%,rgba(213,150,177,.09),transparent 34%),linear-gradient(145deg,#17121a,#09080c); }
         .preview .veil { z-index:0; background:radial-gradient(ellipse at 50% 42%,transparent 20%,rgba(0,0,0,.42) 100%); }
-        .preview-ped { position:absolute; z-index:1; left:50%; top:43%; width:190px; height:min(430px,48vh); transform:translate(-50%,-50%); opacity:.88; filter:drop-shadow(0 12px 40px rgba(255,101,179,.15)); }
+        .preview-ped { position:absolute; z-index:1; left:50%; top:43%; width:190px; height:min(430px,48vh); transform:translate(-50%,-50%); opacity:.88; filter:drop-shadow(0 12px 40px rgba(213,150,177,.08)); }
         .preview-ped .head { position:absolute; top:0; left:50%; width:72px; height:82px; transform:translateX(-50%); border:1px solid rgba(255,199,224,.34); border-radius:46% 46% 42% 42%; background:linear-gradient(120deg,#493342,#211a25 72%); box-shadow:inset 8px 0 16px rgba(255,159,203,.12); }
         .preview-ped .neck { position:absolute; top:68px; left:50%; width:38px; height:54px; transform:translateX(-50%); background:#332532; }
         .preview-ped .body { position:absolute; top:106px; left:50%; width:150px; height:250px; transform:translateX(-50%); border:1px solid rgba(255,199,224,.2); border-radius:58px 58px 20px 20px; background:linear-gradient(105deg,#362a37,#1b1720 64%,#40303e); }
@@ -33,15 +33,15 @@
             <div class="brand"><img class="brand-logo" src="html/img/persian-vice-logo.png" alt="Persian Vice"><div class="brand-copy"><span>PERSIAN VICE</span><small>CHARACTER STUDIO</small></div></div>
             <div class="topbar-tools">
                 <div class="gender-switch"><button class="gbtn active" data-gender="male">Male</button><button class="gbtn" data-gender="female">Female</button></div>
-                <button class="randomize-btn" id="randomize"><span>✦</span> Randomize</button>
+                <button class="randomize-btn" id="randomize"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l10 10h3M17 7h3v3M17 17h3v-3M4 17h3l3-3M14 10l3-3"/></svg><span>Randomize</span></button>
             </div>
         </header>
         <div class="camera-hitbox" id="cameraHitbox" aria-label="Drag to rotate, scroll to zoom"></div>
         <section class="creator-dock">
-            <header class="dock-heading"><div><p class="dock-kicker">APPEARANCE</p><h1>Character editor</h1></div></header>
+            <header class="dock-heading"><div><h1>Appearance</h1></div></header>
             <nav class="category-rail"><ul class="cats" id="categories"></ul></nav>
             <div class="controls" id="previewControls"></div>
-            <footer class="dock-foot"><div class="dock-actions"><button class="btn ghost">Cancel</button><button class="btn primary"><span>Save character</span><span>→</span></button></div></footer>
+            <footer class="dock-foot"><div class="dock-actions"><button class="btn ghost">Cancel</button><button class="btn primary"><span>Save character</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div></footer>
         </section>
     </div>
     <script>

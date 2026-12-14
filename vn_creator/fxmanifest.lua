@@ -3,8 +3,8 @@ game 'gta5'
 
 name 'vn_creator'
 author 'Valerian'
-description 'Character creator with city picker, citizen contract and SQL skin persistence'
-version '1.5.0'
+description 'Character creator with direct first-time onboarding and SQL skin persistence'
+version '1.6.0'
 
 ui_page 'html/index.html'
 
@@ -12,8 +12,9 @@ files {
     'html/index.html',
     'html/style.css',
     'html/script.js',
-    'html/img/*.jpg',
-    'html/img/*.png'
+    'html/img/*.png',
+    'html/fonts/*.woff2',
+    'html/fonts/OFL.txt'
 }
 
 shared_script 'config.lua'

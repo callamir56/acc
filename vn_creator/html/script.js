@@ -1,21 +1,8 @@
 const app = document.getElementById('app');
 const catList = document.getElementById('catList');
 const controls = document.getElementById('controls');
-const spawn = document.getElementById('spawn');
-const cityGrid = document.getElementById('cityGrid');
-const teleportBtn = document.getElementById('teleportBtn');
-const rules = document.getElementById('rules');
-const contractArticles = document.getElementById('contractArticles');
-const rulesCheck = document.getElementById('rulesCheck');
-const rulesStartBtn = document.getElementById('rulesStartBtn');
-const playerSign = document.getElementById('playerSign');
-const serverSign = document.getElementById('serverSign');
 
-let selectedCity = null;
-let spawnBusy = false;
-let rulesBusy = false;
 let isSaving = false;
-let playerSignName = '';
 
 function setSavingState(saving) {
     isSaving = saving === true;
@@ -99,29 +86,6 @@ window.addEventListener('message', (event) => {
             break;
         case 'gender':
             document.querySelectorAll('.gbtn').forEach(b => b.classList.toggle('active', b.dataset.gender === d.gender));
-            break;
-        case 'openSpawn':
-            app.classList.add('hidden');
-            spawn.classList.remove('hidden');
-            renderCities(d.cities || []);
-            break;
-        case 'closeSpawn':
-            spawn.classList.add('hidden');
-            selectedCity = null;
-            spawnBusy = false;
-            break;
-        case 'openRules':
-            app.classList.add('hidden');
-            spawn.classList.add('hidden');
-            rules.classList.remove('hidden');
-            renderRules(d.rules || {});
-            break;
-        case 'closeRules':
-            rules.classList.add('hidden');
-            rulesBusy = false;
-            if (rulesCheck) rulesCheck.checked = false;
-            if (rulesStartBtn) rulesStartBtn.disabled = true;
-            if (playerSign) playerSign.classList.remove('shown');
             break;
     }
 });
@@ -306,111 +270,6 @@ function nui(name, payload) {
         body: JSON.stringify(payload || {})
     });
 }
-
-function renderCities(cities) {
-    cityGrid.innerHTML = '';
-    selectedCity = null;
-    spawnBusy = false;
-    teleportBtn.disabled = true;
-
-    cities.forEach((city) => {
-        const card = document.createElement('article');
-        card.className = 'city-card';
-        card.dataset.id = city.id;
-        const photo = String(city.image || '').replace(/\\/g, '/').replace(/"/g, '');
-        card.innerHTML = `
-            <div class="city-photo" style="background-image:url('${photo}')"></div>
-            <div class="meta">
-                <p class="city-kicker">SAN ANDREAS</p>
-                <h2>${city.name}</h2>
-                <p class="tagline">${city.tagline || ''}</p>
-                <button class="city-tp" type="button">Teleport</button>
-            </div>
-        `;
-
-        card.addEventListener('click', (event) => {
-            if (event.target.closest('.city-tp')) return;
-            selectCity(city, card);
-        });
-
-        card.querySelector('.city-tp').addEventListener('click', (event) => {
-            event.stopPropagation();
-            selectCity(city, card);
-            doTeleport();
-        });
-
-        cityGrid.appendChild(card);
-    });
-}
-
-function selectCity(city, card) {
-    selectedCity = city;
-    document.querySelectorAll('.city-card').forEach((el) => el.classList.toggle('selected', el === card));
-    teleportBtn.disabled = spawnBusy;
-}
-
-function doTeleport() {
-    if (!selectedCity || spawnBusy) return;
-    spawnBusy = true;
-    teleportBtn.disabled = true;
-    nui('jade_spawn', { id: selectedCity.id }).catch(() => {
-        spawnBusy = false;
-        teleportBtn.disabled = !selectedCity;
-    });
-}
-
-teleportBtn.addEventListener('click', doTeleport);
-
-function renderRules(data) {
-    rulesBusy = false;
-    playerSignName = data.playerName || '';
-    document.getElementById('rulesBrand').textContent = data.brand || 'VALERIAN';
-    document.getElementById('rulesKicker').textContent = data.kicker || 'قرارداد شهروندی';
-    document.getElementById('rulesTitle').textContent = data.title || 'قرارداد قوانین سرور';
-    document.getElementById('rulesSubtitle').textContent = data.subtitle || '';
-    document.getElementById('rulesCheckLabel').textContent = data.checkboxLabel || 'من قوانین را مطالعه کردم و می‌پذیرم';
-    document.getElementById('serverSignTitle').textContent = data.serverSignTitle || 'امضا سرور';
-    document.getElementById('playerSignTitle').textContent = data.playerSignTitle || 'امضا بازیکن';
-    rulesStartBtn.textContent = data.startLabel || 'Start';
-    serverSign.textContent = data.serverSignature || 'Valerian';
-    serverSign.classList.add('shown');
-    playerSign.textContent = playerSignName;
-    playerSign.classList.remove('shown');
-    rulesCheck.checked = false;
-    rulesStartBtn.disabled = true;
-
-    contractArticles.innerHTML = '';
-    const lines = data.texts || [];
-    for (let i = 0; i < 30; i++) {
-        const li = document.createElement('li');
-        const num = document.createElement('span');
-        num.className = 'num';
-        num.textContent = String(i + 1).padStart(2, '0');
-        const body = document.createElement('span');
-        body.textContent = lines[i] || '';
-        li.appendChild(num);
-        li.appendChild(body);
-        contractArticles.appendChild(li);
-    }
-}
-
-rulesCheck.addEventListener('change', () => {
-    rulesStartBtn.disabled = !rulesCheck.checked || rulesBusy;
-});
-
-rulesStartBtn.addEventListener('click', () => {
-    if (rulesBusy || !rulesCheck.checked) return;
-    rulesBusy = true;
-    rulesStartBtn.disabled = true;
-    playerSign.textContent = playerSignName;
-    playerSign.classList.add('shown');
-    setTimeout(() => {
-        nui('jade_rules_accept', {}).catch(() => {
-            rulesBusy = false;
-            rulesStartBtn.disabled = !rulesCheck.checked;
-        });
-    }, 850);
-});
 
 document.addEventListener('dragstart', (event) => event.preventDefault());
 document.addEventListener('contextmenu', (event) => event.preventDefault());

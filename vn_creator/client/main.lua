@@ -2,8 +2,6 @@ local ESX = nil
 
 local creatorOpen = false
 local firstTimeOpen = false
-local spawnSelectorOpen = false
-local rulesOpen = false
 local currentSkin = nil
 local lastAppliedSkin = nil
 local isMale = true
@@ -18,7 +16,6 @@ local protecting = false
 
 local cam = nil
 local camActive = false
-local camMode = 'full'
 local camHeading = 0.0
 local camZoomOffset = 0.0
 local camPitch = 0.0
@@ -29,12 +26,7 @@ local applyGeneration = 0
 local loadGeneration = 0
 local scheduleGeneration = 0
 
-local CAM_MODES = {
-    face = { zoom = 1.05, offset = 0.05, aimY = 0.30, fov = 40.0 },
-    upper = { zoom = 1.55, offset = -0.20, aimY = 0.10, fov = 48.0 },
-    full = { zoom = 2.30, offset = -0.55, aimY = -0.20, fov = 55.0 },
-    lower = { zoom = 1.60, offset = 0.35, aimY = -1.10, fov = 46.0 }
-}
+local CAMERA_PRESET = { zoom = 2.30, offset = -0.55, aimY = -0.20, fov = 55.0 }
 
 local HEAD_BONE = 0x796E
 
@@ -120,7 +112,7 @@ local function updateCamera()
     local ped = PlayerPedId()
     if not DoesEntityExist(ped) then return end
 
-    local preset = CAM_MODES[camMode] or CAM_MODES.full
+    local preset = CAMERA_PRESET
     SetCamFov(cam, preset.fov)
     SetEntityHeading(ped, 0.0)
 
@@ -157,7 +149,6 @@ local function startCamera()
     camHeading = 0.0
     camZoomOffset = 0.0
     camPitch = 0.0
-    camMode = 'full'
     updateCamera()
 end
 
@@ -261,31 +252,8 @@ local function randomizeSkin()
     end)
 end
 
-local function getCityById(id)
-    if type(id) ~= 'string' or type(Config.Cities) ~= 'table' then return nil end
-    for index = 1, #Config.Cities do
-        local city = Config.Cities[index]
-        if city and city.id == id then return city end
-    end
-    return nil
-end
-
-local function citiesForNui()
-    local list = {}
-    for index = 1, #(Config.Cities or {}) do
-        local city = Config.Cities[index]
-        list[#list + 1] = {
-            id = city.id,
-            name = city.name,
-            tagline = city.tagline,
-            image = city.image
-        }
-    end
-    return list
-end
-
 local function isOnboarding()
-    return firstTimeOpen or spawnSelectorOpen or rulesOpen or (creatorOpen and firstTimeOpen)
+    return firstTimeOpen
 end
 
 local function applyProtect(enable)
@@ -354,8 +322,6 @@ local function fillFirstNeeds()
 end
 
 local function finishFirstSpawn()
-    spawnSelectorOpen = false
-    rulesOpen = false
     firstTimeOpen = false
     creatorOpen = false
     savePending = false
@@ -364,8 +330,6 @@ local function finishFirstSpawn()
     stopCamera()
     SetNuiFocus(false, false)
     SendNUIMessage({ action = 'close' })
-    SendNUIMessage({ action = 'closeSpawn' })
-    SendNUIMessage({ action = 'closeRules' })
     releaseFirstSpawn()
     TriggerEvent('jade_creator:closed')
     startSpawnProtect()
@@ -393,139 +357,7 @@ local function rememberIdentityName(first, last)
     if last ~= '' then registeredLastName = last end
 end
 
-local function getPlayerDisplayName()
-    if GetResourceState('vn_identity_custom') == 'started' then
-        local ok, identity = pcall(function()
-            return exports['vn_identity_custom']:GetIdentity()
-        end)
-        if ok and type(identity) == 'table' then
-            rememberIdentityName(identity.firstname or identity.firstName, identity.lastname or identity.lastName)
-        end
-    end
-
-    if ESX and type(ESX.GetPlayerData) == 'function' then
-        local data = ESX.GetPlayerData()
-        if type(data) == 'table' then
-            rememberIdentityName(data.firstName or data.firstname, data.lastName or data.lastname)
-        end
-    end
-
-    local full = trimName(('%s %s'):format(registeredFirstName, registeredLastName))
-    if full ~= '' then return full end
-
-    return GetPlayerName(PlayerId())
-end
-
-local function rulesForNui()
-    local cfg = Config.Rules or {}
-    local texts = {}
-    for index = 1, 30 do
-        local line = cfg.texts and cfg.texts[index]
-        texts[index] = line ~= nil and tostring(line) or ''
-    end
-
-    return {
-        brand = cfg.brand or 'VALERIAN',
-        kicker = cfg.kicker or 'قرارداد شهروندی',
-        title = cfg.title or 'قرارداد قوانین سرور',
-        subtitle = cfg.subtitle or '',
-        checkboxLabel = cfg.checkboxLabel or 'من قوانین را مطالعه کردم و می‌پذیرم',
-        startLabel = cfg.startLabel or 'Start',
-        serverSignTitle = cfg.serverSignTitle or 'امضا سرور',
-        playerSignTitle = cfg.playerSignTitle or 'امضا بازیکن',
-        serverSignature = cfg.serverSignature or 'Valerian',
-        playerName = getPlayerDisplayName(),
-        texts = texts
-    }
-end
-
-local function openRules()
-    local cfg = Config.Rules
-    if type(cfg) ~= 'table' or cfg.enabled == false then
-        finishFirstSpawn()
-        return
-    end
-
-    rulesOpen = true
-    spawnSelectorOpen = false
-    creatorOpen = false
-    savePending = false
-
-    SetNuiFocus(true, true)
-    SendNUIMessage({ action = 'closeSpawn' })
-    SendNUIMessage({
-        action = 'openRules',
-        rules = rulesForNui()
-    })
-end
-
-local function teleportToCity(city)
-    local coords = city and city.coords
-    if not coords then
-        finishFirstSpawn()
-        return
-    end
-
-    local x = coords.x
-    local y = coords.y
-    local z = coords.z
-    local heading = coords.w or coords.heading or 0.0
-
-    DoScreenFadeOut(450)
-    local fadeTimeout = GetGameTimer() + 2000
-    while not IsScreenFadedOut() and GetGameTimer() < fadeTimeout do
-        Wait(0)
-    end
-
-    local ped = PlayerPedId()
-    RequestCollisionAtCoord(x, y, z)
-    SetEntityCoordsNoOffset(ped, x, y, z, false, false, true)
-    SetEntityHeading(ped, heading)
-
-    local colTimeout = GetGameTimer() + 5000
-    while not HasCollisionLoadedAroundEntity(ped) and GetGameTimer() < colTimeout do
-        RequestCollisionAtCoord(x, y, z)
-        Wait(50)
-    end
-
-    FreezeEntityPosition(ped, true)
-    SetEntityInvincible(ped, true)
-    SetPlayerControl(PlayerId(), false, 0)
-    playerLocked = true
-
-    spawnSelectorOpen = false
-    SendNUIMessage({ action = 'closeSpawn' })
-    stopCamera()
-
-    Wait(150)
-    DoScreenFadeIn(800)
-    openRules()
-end
-
-local function openSpawnSelector()
-    if spawnSelectorOpen then return end
-
-    local cities = citiesForNui()
-    if #cities == 0 then
-        finishFirstSpawn()
-        return
-    end
-
-    spawnSelectorOpen = true
-    creatorOpen = false
-    savePending = false
-    creatorSession = creatorSession + 1
-
-    SetNuiFocus(true, true)
-    SendNUIMessage({ action = 'close' })
-    SendNUIMessage({
-        action = 'openSpawn',
-        cities = cities
-    })
-end
-
 local function closeCreator(fromSuccessfulSave)
-    if spawnSelectorOpen or rulesOpen then return end
     if not creatorOpen then return end
     if savePending and not fromSuccessfulSave then return end
     if firstTimeOpen and not fromSuccessfulSave then return end
@@ -574,14 +406,14 @@ local function saveCharacter()
 end
 
 local function loadSavedSkin(force)
-    if not ESX or creatorOpen or spawnSelectorOpen or rulesOpen then return end
+    if not ESX or creatorOpen then return end
     if skinLoadedThisSpawn and not force then return end
 
     loadGeneration = loadGeneration + 1
     local generation = loadGeneration
 
     ESX.TriggerServerCallback('jade_creator:getSkin', function(skin)
-        if generation ~= loadGeneration or creatorOpen or spawnSelectorOpen or rulesOpen then return end
+        if generation ~= loadGeneration or creatorOpen then return end
 
         if isValidSkin(skin) then
             applySkin(skin, function(success)
@@ -602,13 +434,13 @@ local function scheduleSkinLoad(delay, force)
 
     CreateThread(function()
         Wait(delay or 0)
-        if generation ~= scheduleGeneration or creatorOpen or spawnSelectorOpen or rulesOpen then return end
+        if generation ~= scheduleGeneration or creatorOpen then return end
         loadSavedSkin(force == true)
     end)
 end
 
 RegisterNetEvent('jade_creator:open', function(data)
-    if creatorOpen or spawnSelectorOpen or rulesOpen then return end
+    if creatorOpen then return end
 
     creatorSession = creatorSession + 1
     local session = creatorSession
@@ -691,7 +523,9 @@ RegisterNetEvent('jade_creator:saveResult', function(success, message, savedSkin
         if ESX then ESX.ShowNotification('~g~' .. (message or 'Character saved.')) end
 
         if firstTimeOpen then
-            openSpawnSelector()
+            -- Finish onboarding at the character's current first-spawn location.
+            -- City teleport and rules/signature screens are intentionally skipped.
+            finishFirstSpawn()
         else
             closeCreator(true)
         end
@@ -737,14 +571,6 @@ RegisterNUICallback('jade_gender', function(data, callback)
     callback('ok')
 end)
 
-RegisterNUICallback('jade_camera', function(data, callback)
-    if data and CAM_MODES[data.mode] then
-        camMode = data.mode
-        updateCamera()
-    end
-    callback('ok')
-end)
-
 RegisterNUICallback('jade_camera_drag', function(data, callback)
     if not creatorOpen or savePending or not camActive or type(data) ~= 'table' then
         callback('blocked')
@@ -771,16 +597,6 @@ RegisterNUICallback('jade_camera_zoom', function(data, callback)
     callback('ok')
 end)
 
-RegisterNUICallback('jade_rotate', function(data, callback)
-    if data and data.dir == 'left' then
-        camHeading = (camHeading - 15.0) % 360.0
-    elseif data and data.dir == 'right' then
-        camHeading = (camHeading + 15.0) % 360.0
-    end
-    updateCamera()
-    callback('ok')
-end)
-
 RegisterNUICallback('jade_save', function(_, callback)
     if savePending then callback('pending') return end
     saveCharacter()
@@ -788,7 +604,7 @@ RegisterNUICallback('jade_save', function(_, callback)
 end)
 
 RegisterNUICallback('jade_cancel', function(_, callback)
-    if firstTimeOpen or savePending or spawnSelectorOpen or rulesOpen then
+    if firstTimeOpen or savePending then
         if ESX then ESX.ShowNotification('~y~Please save your character to continue.') end
         callback('blocked')
         return
@@ -796,34 +612,6 @@ RegisterNUICallback('jade_cancel', function(_, callback)
 
     closeCreator(false)
     callback('ok')
-end)
-
-RegisterNUICallback('jade_spawn', function(data, callback)
-    if not spawnSelectorOpen or savePending then
-        callback('blocked')
-        return
-    end
-
-    local city = data and getCityById(data.id)
-    if not city then
-        callback('invalid')
-        return
-    end
-
-    callback('ok')
-    CreateThread(function()
-        teleportToCity(city)
-    end)
-end)
-
-RegisterNUICallback('jade_rules_accept', function(_, callback)
-    if not rulesOpen then
-        callback('blocked')
-        return
-    end
-
-    callback('ok')
-    finishFirstSpawn()
 end)
 
 RegisterNetEvent('esx:playerLoaded', function()
@@ -850,13 +638,13 @@ AddEventHandler('playerSpawned', function()
 end)
 
 AddEventHandler('skinchanger:modelLoaded', function()
-    if applyingSkin or creatorOpen or spawnSelectorOpen or rulesOpen or not isValidSkin(lastAppliedSkin) then return end
+    if applyingSkin or creatorOpen or not isValidSkin(lastAppliedSkin) then return end
 
     scheduleGeneration = scheduleGeneration + 1
     local generation = scheduleGeneration
     CreateThread(function()
         Wait(450)
-        if generation == scheduleGeneration and not creatorOpen and not spawnSelectorOpen and not rulesOpen and not applyingSkin then
+        if generation == scheduleGeneration and not creatorOpen and not applyingSkin then
             applySkin(lastAppliedSkin)
         end
     end)
@@ -866,11 +654,11 @@ CreateThread(function()
     while getESX() == nil do Wait(100) end
 
     Wait(3500)
-    if not creatorOpen and not spawnSelectorOpen and not rulesOpen and not skinLoadedThisSpawn then scheduleSkinLoad(0, true) end
+    if not creatorOpen and not skinLoadedThisSpawn then scheduleSkinLoad(0, true) end
 
     while true do
         Wait(30000)
-        if not creatorOpen and not spawnSelectorOpen and not rulesOpen and ESX and not skinLoadedThisSpawn then
+        if not creatorOpen and ESX and not skinLoadedThisSpawn then
             scheduleSkinLoad(0, false)
         end
     end
@@ -927,15 +715,11 @@ AddEventHandler('onResourceStop', function(resource)
 
     creatorOpen = false
     firstTimeOpen = false
-    spawnSelectorOpen = false
-    rulesOpen = false
     savePending = false
     applyingSkin = false
 
     stopCamera()
     SetNuiFocus(false, false)
-    SendNUIMessage({ action = 'closeSpawn' })
-    SendNUIMessage({ action = 'closeRules' })
     releaseFirstSpawn()
 end)
 
@@ -944,5 +728,5 @@ exports('LoadSavedSkin', function(force)
 end)
 exports('ApplySkin', applySkin)
 exports('IsCreatorOpen', function()
-    return creatorOpen or spawnSelectorOpen or rulesOpen
+    return creatorOpen
 end)

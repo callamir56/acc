@@ -20,7 +20,7 @@
                     <button data-gender="male" class="gbtn active" type="button">Male</button>
                     <button data-gender="female" class="gbtn" type="button">Female</button>
                 </div>
-                <button id="randomizeBtn" class="randomize-btn" type="button"><span aria-hidden="true">✦</span> Randomize</button>
+                <button id="randomizeBtn" class="randomize-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l10 10h3M17 7h3v3M17 17h3v-3M4 17h3l3-3M14 10l3-3"/></svg><span>Randomize</span></button>
             </div>
         </header>
 
@@ -29,8 +29,7 @@
         <section class="creator-dock" aria-label="Character settings">
             <header class="dock-heading">
                 <div>
-                    <p class="dock-kicker">APPEARANCE</p>
-                    <h1>Character editor</h1>
+                    <h1>Appearance</h1>
                 </div>
             </header>
 
@@ -43,65 +42,10 @@
             <footer class="dock-foot">
                 <div class="dock-actions">
                     <button id="cancelBtn" class="btn ghost" type="button">Cancel</button>
-                    <button id="saveBtn" class="btn primary" type="button"><span class="save-label">Save character</span><span aria-hidden="true">→</span></button>
+                    <button id="saveBtn" class="btn primary" type="button"><span class="save-label">Save character</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
                 </div>
             </footer>
         </section>
-    </div>
-
-    <div id="spawn" class="hidden">
-        <div class="veil"></div>
-        <div class="spawn-wrap">
-            <header class="spawn-head">
-                <div class="brand">
-                    <img class="brand-logo" src="img/persian-vice-logo.png" alt="Persian Vice">
-                    <div class="brand-copy"><span>PERSIAN VICE</span><small>CHOOSE YOUR CITY</small></div>
-                </div>
-                <h1>Where do you want to start?</h1>
-                <p class="sub">Three main cities. Pick one, then teleport in.</p>
-            </header>
-
-            <div class="city-grid" id="cityGrid"></div>
-
-            <footer class="spawn-foot">
-                <button id="teleportBtn" class="btn primary" disabled>Teleport</button>
-            </footer>
-        </div>
-        <div class="brand-watermark">PERSIAN VICE</div>
-    </div>
-
-    <div id="rules" class="hidden">
-        <div class="veil"></div>
-        <article class="contract" dir="rtl">
-            <header class="contract-head">
-                <div class="brand">
-                    <img class="brand-logo" src="img/persian-vice-logo.png" alt="Persian Vice">
-                    <div class="brand-copy"><span id="rulesBrand">PERSIAN VICE</span><small id="rulesKicker">قرارداد شهروندی</small></div>
-                </div>
-                <h1 id="rulesTitle">قرارداد قوانین سرور</h1>
-                <p class="sub" id="rulesSubtitle"></p>
-            </header>
-
-            <ol class="contract-articles" id="contractArticles"></ol>
-
-            <div class="contract-signs">
-                <div class="sign-box">
-                    <span class="sign-label" id="serverSignTitle">امضا سرور</span>
-                    <div class="sign-line"><span id="serverSign" class="sign-ink shown"></span></div>
-                </div>
-                <div class="sign-box">
-                    <span class="sign-label" id="playerSignTitle">امضا بازیکن</span>
-                    <div class="sign-line"><span id="playerSign" class="sign-ink"></span></div>
-                </div>
-            </div>
-
-            <label class="contract-check" for="rulesCheck">
-                <input id="rulesCheck" type="checkbox">
-                <span class="tick"></span>
-                <span id="rulesCheckLabel">من قوانین را مطالعه کردم و می‌پذیرم</span>
-            </label>
-            <button id="rulesStartBtn" class="btn primary" type="button" disabled>Start</button>
-        </article>
     </div>
 
     <script src="script.js"></script>
