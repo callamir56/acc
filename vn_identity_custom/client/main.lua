@@ -1,0 +1,559 @@
+local ESX = nil
+
+local isRegistered = false
+local hasSkin = false
+local firstTimeFlow = false
+local creatorAck = false
+local checking = false
+local registrationPending = false
+local playerLocked = false
+local lastSex = 'm'
+local lastIdentity = nil
+local pendingIdentity = nil
+local checkToken = 0
+local creatorToken = 0
+local protectUntil = 0
+local protecting = false
+
+local function trim(value)
+    if value == nil then return '' end
+    return tostring(value):match('^%s*(.-)%s*$') or ''
+end
+
+local function getField(data, ...)
+    if type(data) ~= 'table' then return nil end
+
+    for index = 1, select('#', ...) do
+        local key = select(index, ...)
+        if data[key] ~= nil then return data[key] end
+    end
+
+    return nil
+end
+
+local function normalizeSex(value)
+    value = string.lower(trim(value))
+    if value == 'female' or value == 'f' or value == '1' then return 'f' end
+    return 'm'
+end
+
+local function normalizeIdentity(data)
+    if type(data) ~= 'table' then return nil end
+
+    local firstName = trim(getField(data, 'firstname', 'firstName', 'first_name'))
+    local lastName = trim(getField(data, 'lastname', 'lastName', 'last_name'))
+    local fullName = trim(getField(data, 'fullName', 'fullname', 'name'))
+
+    if fullName == '' and (firstName ~= '' or lastName ~= '') then
+        fullName = trim(('%s %s'):format(firstName, lastName))
+    end
+
+    return {
+        firstname = firstName,
+        lastname = lastName,
+        fullName = fullName,
+        dateofbirth = getField(data, 'dateofbirth', 'dateOfBirth', 'dob'),
+        sex = normalizeSex(getField(data, 'sex', 'gender') or lastSex),
+        height = tonumber(getField(data, 'height')),
+        registered = data.registered == true,
+        hasSkin = data.hasSkin == true
+    }
+end
+
+local function mergeIdentity(primary, fallback)
+    primary = normalizeIdentity(primary) or {}
+    fallback = normalizeIdentity(fallback) or {}
+
+    local merged = {
+        firstname = primary.firstname ~= '' and primary.firstname or fallback.firstname,
+        lastname = primary.lastname ~= '' and primary.lastname or fallback.lastname,
+        fullName = primary.fullName ~= '' and primary.fullName or fallback.fullName,
+        dateofbirth = primary.dateofbirth or fallback.dateofbirth,
+        sex = primary.sex or fallback.sex or lastSex,
+        height = primary.height or fallback.height,
+        registered = primary.registered or fallback.registered,
+        hasSkin = primary.hasSkin or fallback.hasSkin
+    }
+
+    if trim(merged.fullName) == '' then
+        merged.fullName = trim(('%s %s'):format(merged.firstname or '', merged.lastname or ''))
+    end
+
+    return merged
+end
+
+local function getESX()
+    if ESX then return ESX end
+
+    if GetResourceState('es_extended') == 'started' then
+        local ok, object = pcall(function()
+            return exports['es_extended']:getSharedObject()
+        end)
+
+        if ok and object then ESX = object end
+    end
+
+    if not ESX then
+        TriggerEvent('esx:getSharedObject', function(object)
+            ESX = object
+        end)
+    end
+
+    return ESX
+end
+
+local function setESXPlayerData(key, value)
+    if not ESX then return end
+
+    if type(ESX.SetPlayerData) == 'function' then
+        pcall(ESX.SetPlayerData, key, value)
+    end
+
+    if type(ESX.PlayerData) == 'table' then
+        ESX.PlayerData[key] = value
+    end
+end
+
+local function syncIdentityLocally(rawIdentity)
+    local identity = normalizeIdentity(rawIdentity)
+    if not identity or identity.fullName == '' then return false end
+
+    lastIdentity = identity
+    lastSex = identity.sex or lastSex
+
+    setESXPlayerData('firstName', identity.firstname)
+    setESXPlayerData('lastName', identity.lastname)
+    setESXPlayerData('firstname', identity.firstname)
+    setESXPlayerData('lastname', identity.lastname)
+    setESXPlayerData('name', identity.fullName)
+
+    local profile = {
+        fullName = identity.fullName,
+        firstName = identity.firstname,
+        lastName = identity.lastname,
+        sex = identity.sex,
+        fromDatabase = true,
+        fromIdentity = true
+    }
+
+    TriggerEvent('vn-hud:client:setProfile', profile)
+    TriggerEvent('vn-hud:client:setIdentity', profile)
+
+    TriggerEvent('esx_identity_custom:identityUpdated', profile)
+
+    return true
+end
+
+local function applyProtect(enable)
+    local ped = PlayerPedId()
+    if not DoesEntityExist(ped) then return end
+
+    SetEntityInvincible(ped, enable)
+    SetPlayerInvincible(PlayerId(), enable)
+    SetEntityCanBeDamaged(ped, not enable)
+    SetPedCanBeTargetted(ped, not enable)
+    SetPedCanRagdoll(ped, not enable)
+    SetEntityProofs(ped, enable, enable, enable, enable, enable, enable, enable, enable)
+
+    if enable then
+        local maxHealth = GetEntityMaxHealth(ped)
+        if maxHealth < 200 then maxHealth = 200 end
+        SetEntityHealth(ped, maxHealth)
+        ClearPedBloodDamage(ped)
+        TriggerEvent('esx_status:set', 'hunger', 1000000)
+        TriggerEvent('esx_status:set', 'thirst', 1000000)
+        TriggerEvent('esx_status:add', 'hunger', 1000000)
+        TriggerEvent('esx_status:add', 'thirst', 1000000)
+        pcall(function()
+            LocalPlayer.state:set('hunger', 100, true)
+            LocalPlayer.state:set('thirst', 100, true)
+        end)
+    end
+end
+
+local function startSpawnProtect()
+    local seconds = tonumber(Config.FirstProtect) or 10
+    if seconds < 0 then seconds = 0 end
+    protectUntil = GetGameTimer() + math.floor(seconds * 1000)
+end
+
+local function MoveToFirstSpawn()
+    local spawn = Config.FirstSpawn
+    if not spawn then
+        print('[vn_identity_custom] Config.FirstSpawn is missing.')
+        return
+    end
+
+    local ped = PlayerPedId()
+    playerLocked = true
+
+    RequestCollisionAtCoord(spawn.x, spawn.y, spawn.z)
+    local timeout = GetGameTimer() + 5000
+
+    while not HasCollisionLoadedAroundEntity(ped) and GetGameTimer() < timeout do
+        RequestCollisionAtCoord(spawn.x, spawn.y, spawn.z)
+        Wait(50)
+    end
+
+    SetEntityCoordsNoOffset(ped, spawn.x, spawn.y, spawn.z, false, false, true)
+    SetEntityHeading(ped, spawn.w or spawn.heading or 0.0)
+    FreezeEntityPosition(ped, true)
+    SetEntityInvincible(ped, true)
+    SetPlayerControl(PlayerId(), false, 0)
+end
+
+local function ReleasePlayer()
+    if not playerLocked then return end
+
+    local ped = PlayerPedId()
+    FreezeEntityPosition(ped, false)
+    SetEntityInvincible(ped, false)
+    SetPlayerControl(PlayerId(), true, 0)
+    playerLocked = false
+end
+
+local function normalizeCheckResult(result)
+    if type(result) == 'boolean' then
+        return {
+            registered = result,
+            hasSkin = result,
+            firstname = '',
+            lastname = '',
+            fullName = '',
+            sex = lastSex
+        }
+    end
+
+    if type(result) == 'table' then
+        local identity = normalizeIdentity(result) or {}
+        return {
+            registered = result.registered == true,
+            hasSkin = result.hasSkin == true,
+            firstname = identity.firstname or '',
+            lastname = identity.lastname or '',
+            fullName = identity.fullName or '',
+            sex = identity.sex or lastSex,
+            dateofbirth = identity.dateofbirth,
+            height = identity.height
+        }
+    end
+
+    return {
+        registered = false,
+        hasSkin = false,
+        firstname = '',
+        lastname = '',
+        fullName = '',
+        sex = lastSex
+    }
+end
+
+function OpenCharacterCreator(sex)
+    creatorToken = creatorToken + 1
+    local currentToken = creatorToken
+
+    if GetResourceState('vn_creator') ~= 'started' then
+        firstTimeFlow = false
+        creatorAck = false
+        ReleasePlayer()
+        TriggerEvent('esx_skin:openSaveableMenu')
+        return
+    end
+
+    creatorAck = false
+    local payload = { firstTime = true }
+
+    if sex then
+        lastSex = normalizeSex(sex)
+        payload.sex = lastSex
+    end
+
+    if lastIdentity then
+        payload.firstname = lastIdentity.firstname
+        payload.lastname = lastIdentity.lastname
+        payload.firstName = lastIdentity.firstname
+        payload.lastName = lastIdentity.lastname
+    end
+
+    TriggerEvent('jade_creator:open', payload)
+
+    SetTimeout(2500, function()
+        if currentToken ~= creatorToken then return end
+
+        if not creatorAck and firstTimeFlow then
+            print('[vn_identity_custom] Creator did not acknowledge opening; falling back to esx_skin.')
+            firstTimeFlow = false
+            ReleasePlayer()
+            TriggerEvent('esx_skin:openSaveableMenu')
+        end
+    end)
+end
+
+function CheckIdentity()
+    if checking or not ESX then return end
+
+    checking = true
+    checkToken = checkToken + 1
+    local currentToken = checkToken
+
+    ESX.TriggerServerCallback('esx_identity_custom:checkIdentity', function(raw)
+        if currentToken ~= checkToken then return end
+        checking = false
+
+        local info = normalizeCheckResult(raw)
+        isRegistered = info.registered
+        hasSkin = info.hasSkin
+        lastSex = normalizeSex(info.sex or lastSex)
+
+        if info.registered and info.fullName ~= '' then
+            syncIdentityLocally(info)
+        end
+
+        if not info.registered then
+            firstTimeFlow = true
+            MoveToFirstSpawn()
+            SetNuiFocus(true, true)
+            SendNUIMessage({ action = 'showRegister' })
+            return
+        end
+
+        SetNuiFocus(false, false)
+        SendNUIMessage({ action = 'hideRegister' })
+
+        if not info.hasSkin then
+            print('[vn_identity_custom] Identity exists but no skin was found; opening creator.')
+            firstTimeFlow = true
+            MoveToFirstSpawn()
+            Wait(500)
+            OpenCharacterCreator(info.sex or lastSex)
+            return
+        end
+
+        firstTimeFlow = false
+        hasSkin = true
+        ReleasePlayer()
+
+        if GetResourceState('vn_creator') == 'started' then
+            TriggerEvent('jade_creator:requestLoad')
+        end
+    end)
+
+    SetTimeout(10000, function()
+        if currentToken ~= checkToken or not checking then return end
+
+        checking = false
+        print('[vn_identity_custom] Identity callback timed out; scheduling another check.')
+        SetTimeout(2000, function()
+            if not checking then CheckIdentity() end
+        end)
+    end)
+end
+
+RegisterNetEvent('jade_creator:noSkin', function()
+    if isRegistered and not firstTimeFlow then
+        hasSkin = false
+        firstTimeFlow = true
+        MoveToFirstSpawn()
+        OpenCharacterCreator(lastSex)
+    end
+end)
+
+RegisterNetEvent('esx:playerLoaded', function(playerData)
+    isRegistered = false
+    hasSkin = false
+    registrationPending = false
+    pendingIdentity = nil
+
+    if type(playerData) == 'table' then
+        local identity = normalizeIdentity(playerData)
+        if identity and identity.fullName ~= '' then
+            syncIdentityLocally(identity)
+        end
+    end
+
+    CreateThread(function()
+        Wait(1500)
+        CheckIdentity()
+    end)
+end)
+
+CreateThread(function()
+    while getESX() == nil do Wait(100) end
+
+    Wait(6000)
+    if not isRegistered and not firstTimeFlow then
+        CheckIdentity()
+    end
+end)
+
+RegisterNUICallback('submitIdentity', function(data, cb)
+    if registrationPending then
+        cb('pending')
+        return
+    end
+
+    if isRegistered and hasSkin then
+        cb('already')
+        return
+    end
+
+    local identity = normalizeIdentity(data)
+    if not identity or identity.firstname == '' or identity.lastname == '' then
+        if ESX then ESX.ShowNotification('First name and last name are required.') end
+        cb('invalid')
+        return
+    end
+
+    identity.sex = normalizeSex(identity.sex)
+    lastSex = identity.sex
+    pendingIdentity = identity
+    registrationPending = true
+
+    local payload = {}
+    for key, value in pairs(data) do payload[key] = value end
+    payload.firstname = identity.firstname
+    payload.lastname = identity.lastname
+    payload.sex = identity.sex
+    if identity.dateofbirth then payload.dateofbirth = identity.dateofbirth end
+    if identity.height then payload.height = identity.height end
+
+    TriggerServerEvent('esx_identity_custom:registerIdentity', payload)
+    cb('ok')
+
+    SetTimeout(15000, function()
+        if registrationPending then
+            registrationPending = false
+            if ESX then ESX.ShowNotification('Identity registration timed out. Please try again.') end
+        end
+    end)
+end)
+
+RegisterNUICallback('closeUI', function(_, cb)
+    if firstTimeFlow and not isRegistered then
+        SetNuiFocus(true, true)
+        SendNUIMessage({ action = 'showRegister' })
+        cb('blocked')
+        return
+    end
+
+    SetNuiFocus(false, false)
+    cb('ok')
+end)
+
+RegisterNUICallback('registrationError', function(data, cb)
+    registrationPending = false
+    if data and data.message and ESX then ESX.ShowNotification(data.message) end
+    cb('ok')
+end)
+
+RegisterNetEvent('esx_identity_custom:registrationComplete', function(info)
+    registrationPending = false
+    isRegistered = true
+
+    SetNuiFocus(false, false)
+    SendNUIMessage({ action = 'hideRegister' })
+
+    if ESX then ESX.ShowNotification('Identity saved successfully.') end
+
+    local completeIdentity = mergeIdentity(info, pendingIdentity)
+    pendingIdentity = nil
+
+    if completeIdentity.sex then lastSex = normalizeSex(completeIdentity.sex) end
+    syncIdentityLocally(completeIdentity)
+
+    CreateThread(function()
+        Wait(800)
+        firstTimeFlow = true
+        OpenCharacterCreator(lastSex)
+    end)
+end)
+
+RegisterNetEvent('jade_creator:opened', function()
+    creatorAck = true
+end)
+
+RegisterNetEvent('jade_creator:closed', function()
+    creatorToken = creatorToken + 1
+    creatorAck = false
+
+    if not firstTimeFlow then return end
+
+    firstTimeFlow = false
+    hasSkin = true
+    ReleasePlayer()
+    startSpawnProtect()
+    applyProtect(true)
+    TriggerServerEvent('vn_creator:giveStarter')
+end)
+
+RegisterNetEvent('jade_creator:saveResult', function(ok)
+    if ok then hasSkin = true end
+end)
+
+RegisterNetEvent('esx_identity_custom:registrationError', function(message)
+    registrationPending = false
+    if ESX then ESX.ShowNotification(message or 'Please complete all fields correctly.') end
+end)
+
+AddEventHandler('onResourceStop', function(resource)
+    if GetCurrentResourceName() ~= resource then return end
+
+    checkToken = checkToken + 1
+    creatorToken = creatorToken + 1
+    checking = false
+    registrationPending = false
+    firstTimeFlow = false
+
+    ReleasePlayer()
+    SetNuiFocus(false, false)
+end)
+
+CreateThread(function()
+    local lastNeeds = 0
+    while true do
+        local guarded = firstTimeFlow or GetGameTimer() < protectUntil
+        if guarded then
+            local ped = PlayerPedId()
+            if DoesEntityExist(ped) then
+                SetEntityInvincible(ped, true)
+                SetPlayerInvincible(PlayerId(), true)
+                SetEntityCanBeDamaged(ped, false)
+                SetPedCanBeTargetted(ped, false)
+                SetEntityProofs(ped, true, true, true, true, true, true, true, true)
+                local maxHealth = GetEntityMaxHealth(ped)
+                if maxHealth < 200 then maxHealth = 200 end
+                SetEntityHealth(ped, maxHealth)
+                if GetGameTimer() - lastNeeds > 400 then
+                    TriggerEvent('esx_status:set', 'hunger', 1000000)
+                    TriggerEvent('esx_status:set', 'thirst', 1000000)
+                    lastNeeds = GetGameTimer()
+                end
+            end
+            protecting = true
+            Wait(firstTimeFlow and 100 or 100)
+        else
+            if protecting then
+                applyProtect(false)
+                protecting = false
+            end
+            Wait(400)
+        end
+    end
+end)
+
+RegisterCommand('recheckidentity', function()
+    isRegistered = false
+    hasSkin = false
+    checking = false
+    checkToken = checkToken + 1
+    CheckIdentity()
+end, false)
+
+exports('GetIdentity', function()
+    return lastIdentity
+end)
+
+exports('GetFullName', function()
+    if not lastIdentity then return '' end
+    return lastIdentity.fullName or trim(('%s %s'):format(lastIdentity.firstname or '', lastIdentity.lastname or ''))
+end)

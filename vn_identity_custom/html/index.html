@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Identity Registration</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main class="card" id="registerBox">
+        <div class="brand"><span class="brand-mark">◆</span><span>Valerian CITY</span></div>
+
+        <div class="hero">
+            <p class="eyebrow">CITIZEN SERVICES <span></span></p>
+            <h1>Create your Character</h1>
+            <p class="subtitle">Create your own character and have fun</p>
+        </div>
+
+        <form id="identityForm" autocomplete="off">
+            <div class="grid two">
+                <label>First name
+                    <input id="firstname" required maxlength="16" placeholder="Your Name">
+                </label>
+                <label>Last name
+                    <input id="lastname" required maxlength="16" placeholder="Last Name">
+                </label>
+            </div>
+
+            <div class="grid two">
+                <label>Date of birth
+                    <div class="date-fields">
+                        <select id="birthYear" required><option value="" selected disabled>Year</option></select>
+                        <select id="birthMonth" required><option value="" selected disabled>Month</option></select>
+                        <select id="birthDay" required><option value="" selected disabled>Day</option></select>
+                    </div>
+                </label>
+                <label>Height <small>(cm)</small>
+                    <input id="height" type="number" min="50" max="250" required placeholder="180">
+                </label>
+            </div>
+
+            <div class="grid two">
+                <label>Gender
+                    <select id="sex">
+                        <option value="m">Male</option>
+                        <option value="f">Female</option>
+                    </select>
+                </label>
+                <label>Phone number
+                    <input id="phone" required maxlength="20" placeholder="09000000000">
+                </label>
+            </div>
+
+            <button class="submit" type="submit"><span>Confirm identity</span><b>→</b></button>
+            <p class="notice">Your information is securely stored with us</p>
+        </form>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
