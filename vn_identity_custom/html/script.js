@@ -4,6 +4,11 @@ const monthSelect = document.getElementById('birthMonth');
 const daySelect = document.getElementById('birthDay');
 const form = document.getElementById('identityForm');
 
+// Handy browser preview without changing FiveM's normal NUI visibility behavior.
+if (new URLSearchParams(window.location.search).has('preview')) {
+    document.body.classList.add('preview-mode');
+}
+
 const currentYear = new Date().getFullYear();
 for (let year = currentYear; year >= 1940; year--) {
     yearSelect.add(new Option(year, year));
