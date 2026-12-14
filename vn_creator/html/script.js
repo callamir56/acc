@@ -29,17 +29,30 @@ function setSavingState(saving) {
 }
 
 
+const CATEGORY_ICONS = {
+    basics: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>',
+    face: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c-4.2 0-7 3.3-7 8.2 0 5.2 3.2 8.8 7 8.8s7-3.6 7-8.8c0-4.9-2.8-8.2-7-8.2Z"/><path d="M9 11h.01M15 11h.01M9.5 16c1.5 1.2 3.5 1.2 5 0"/></svg>',
+    skin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.5 5.5L19 10l-5.5 1.5L12 17l-1.5-5.5L5 10l5.5-1.5L12 3Z"/><path d="m19 16 .7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7L19 16Z"/></svg>',
+    hair: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20c0-7 1-12 7-16 5 4 7 9 7 16M5 12c3-1 5-3 7-6M19 13c-3-1-5-3-7-7"/></svg>',
+    facial: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9c1-4 3.5-6 7-6s6 2 7 6M7 12h.01M17 12h.01M8 16c1 3 2.4 4.5 4 4.5s3-1.5 4-4.5"/></svg>',
+    makeup: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 9-9M12 4l1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3ZM18 13l.7 2.3L21 16l-2.3.7L18 19l-.7-2.3L15 16l2.3-.7L18 13Z"/></svg>',
+    body: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4 4.5 7 7 11l2-1v10h6V10l2 1 2.5-4L16 4c-1 1-2.2 1.5-4 1.5S9 5 8 4Z"/></svg>',
+    top: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4-5 3 2 5 3-1v9h8v-9l3 1 2-5-5-3c-1 1-2.3 1.5-4 1.5S9 5 8 4Z"/></svg>',
+    bottom: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l-1 18h-4l-1-8-1 8H7L6 3Z"/><path d="M6 8h12"/></svg>',
+    accessory: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h7l2 2 2-2h7v7h-7l-2-2-2 2H3V9Z"/><path d="M10 11h4"/></svg>'
+};
+
 const CATEGORIES = [
-    { key: 'base',      label: 'Basics',            ico: '◉', match: (n) => ['sex','mom','dad'].includes(n) },
-    { key: 'face',      label: 'Face shape',        ico: '◐', match: (n) => /^(face|nose|cheek|jaw|chin|eye|lips|brow|neck|chin)/.test(n) },
-    { key: 'skin',      label: 'Skin details',      ico: '◒', match: (n) => /^(skin|complexion|blemish|sun|freckle|mole|age)/.test(n) },
-    { key: 'hair',      label: 'Hair',              ico: '♆', match: (n) => /^hair/.test(n) },
-    { key: 'facial',    label: 'Facial hair',       ico: '▤', match: (n) => /^(beard|eyebrow)/.test(n) },
-    { key: 'makeup',    label: 'Makeup',            ico: '✦', match: (n) => /^(makeup|blush|lipstick|eyes)/.test(n) && !/^(eyes)/.test(n) },
-    { key: 'body',      label: 'Body',              ico: '◬', match: (n) => /^(chest|bodyb|arms)/.test(n) },
-    { key: 'top',       label: 'Upper outfit',      ico: '▱', match: (n) => /^(tshirt|torso|decals)/.test(n) },
-    { key: 'bottom',    label: 'Lower outfit',      ico: '⌁', match: (n) => /^(pants|shoes)/.test(n) },
-    { key: 'accessory', label: 'Accessories',       ico: '✧', match: (n) => /^(mask|bproof|chain|helmet|glasses|ears|watch|bracelet|bag)/.test(n) },
+    { key: 'base',      label: 'Basics',        ico: 'basics',   match: (n) => ['sex','mom','dad'].includes(n) },
+    { key: 'face',      label: 'Face shape',    ico: 'face',     match: (n) => /^(face|nose|cheek|jaw|chin|eye|lips|brow|neck|chin)/.test(n) },
+    { key: 'skin',      label: 'Skin details',  ico: 'skin',     match: (n) => /^(skin|complexion|blemish|sun|freckle|mole|age)/.test(n) },
+    { key: 'hair',      label: 'Hair',          ico: 'hair',     match: (n) => /^hair/.test(n) },
+    { key: 'facial',    label: 'Facial hair',   ico: 'facial',   match: (n) => /^(beard|eyebrow)/.test(n) },
+    { key: 'makeup',    label: 'Makeup',        ico: 'makeup',   match: (n) => /^(makeup|blush|lipstick|eyes)/.test(n) && !/^(eyes)/.test(n) },
+    { key: 'body',      label: 'Body',          ico: 'body',     match: (n) => /^(chest|bodyb|arms)/.test(n) },
+    { key: 'top',       label: 'Upper outfit',  ico: 'top',      match: (n) => /^(tshirt|torso|decals)/.test(n) },
+    { key: 'bottom',    label: 'Lower outfit',  ico: 'bottom',   match: (n) => /^(pants|shoes)/.test(n) },
+    { key: 'accessory', label: 'Accessories',   ico: 'accessory',match: (n) => /^(mask|bproof|chain|helmet|glasses|ears|watch|bracelet|bag)/.test(n) },
 ];
 
 let items = [];      
@@ -120,7 +133,7 @@ function buildCategories() {
         const li = document.createElement('li');
         li.dataset.cat = cat.key;
         if (idx === 0) li.classList.add('active');
-        li.innerHTML = `<span class="ico">${cat.ico}</span>${cat.label}`;
+        li.innerHTML = `<span class="ico">${CATEGORY_ICONS[cat.ico] || ''}</span><span>${cat.label}</span>`;
         li.addEventListener('click', () => selectCategory(cat.key));
         catList.appendChild(li);
     });
