@@ -34,12 +34,11 @@ body.has-ui::before, body.has-ui::after { opacity:1; }
 }
 .intro::after { content:''; position:absolute; width:250px; height:200px; left:-60px; bottom:-78px; border-radius:50%; background:rgba(255,255,255,.025); filter:blur(42px); pointer-events:none; }
 .brand { display:flex; align-items:center; gap:14px; font-size:24px; line-height:1; letter-spacing:-.4px; font-weight:850; position:relative; z-index:2; white-space:nowrap; }
-.brand-logo { display:block; width:74px; height:66px; flex:none; object-fit:cover; border-radius:10px; box-shadow:0 5px 24px rgba(0,0,0,.28); }
+.brand-logo { display:block; width:58px; height:52px; flex:none; object-fit:cover; border-radius:9px; box-shadow:0 4px 18px rgba(0,0,0,.25); }
 .character-art {
-    position:absolute; z-index:1; width:119%; height:auto; max-width:none; left:-10%; bottom:-5px;
-    mix-blend-mode:multiply; filter:drop-shadow(0 0 22px rgba(255,76,173,.12));
-    -webkit-mask-image:linear-gradient(to bottom, transparent 0%, #000 12%, #000 94%, transparent 100%);
-    mask-image:linear-gradient(to bottom, transparent 0%, #000 12%, #000 94%, transparent 100%);
+    position:absolute; z-index:1; width:126%; height:auto; max-width:none; left:-12%; bottom:0;
+    display:block; mix-blend-mode:normal; filter:drop-shadow(0 6px 18px rgba(0,0,0,.3));
+    -webkit-mask-image:none; mask-image:none;
 }
 .form-area { padding:42px 46px 32px; min-width:0; display:flex; flex-direction:column; justify-content:center; }
 .form-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:23px; }
@@ -72,7 +71,7 @@ input:focus, select:focus { border-color:var(--pink); box-shadow:0 0 0 2px rgba(
     .card { width:min(470px,96vw); min-height:0; max-height:94vh; overflow-y:auto; display:flex; flex-direction:column; }
     .intro { min-height:145px; border-right:0; border-bottom:1px solid var(--stroke); padding:19px 21px; }
     .brand { font-size:17px; }
-    .brand-logo { width:56px; height:50px; border-radius:8px; }
+    .brand-logo { width:44px; height:40px; border-radius:7px; }
     .character-art { width:185px; left:auto; right:5px; bottom:-39px; }
     .form-area { padding:22px 22px 18px; }
     .form-head { margin-bottom:18px; }
