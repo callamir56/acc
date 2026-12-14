@@ -3,60 +3,67 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Character Creator</title>
+    <title>Persian Vice — Character Studio</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div id="app" class="hidden">
         <div class="veil"></div>
 
-        <div class="cam-controls">
+        <header class="studio-topbar">
+            <div class="brand">
+                <img class="brand-logo" src="img/persian-vice-logo.png" alt="Persian Vice">
+                <div class="brand-copy"><span>PERSIAN VICE</span><small>CHARACTER STUDIO</small></div>
+            </div>
+            <div class="topbar-tools">
+                <span class="live-badge"><i></i> LIVE PREVIEW</span>
+                <div class="gender-switch" aria-label="Character gender">
+                    <button data-gender="male" class="gbtn active" type="button">Male</button>
+                    <button data-gender="female" class="gbtn" type="button">Female</button>
+                </div>
+                <button id="randomizeBtn" class="randomize-btn" type="button"><span aria-hidden="true">✦</span> Randomize</button>
+            </div>
+        </header>
+
+        <div class="cam-controls" aria-label="Camera controls">
             <div class="cam-modes">
-                <button data-mode="face"  class="cm active" title="Face">◕ Face</button>
-                <button data-mode="upper" class="cm" title="Upper body">◑ Upper</button>
-                <button data-mode="full"  class="cm" title="Full body">◔ Full</button>
-                <button data-mode="lower" class="cm" title="Pants & shoes">▾ Lower</button>
+                <button data-mode="face" class="cm active" title="Face">Face</button>
+                <button data-mode="upper" class="cm" title="Upper body">Upper</button>
+                <button data-mode="full" class="cm" title="Full body">Full</button>
+                <button data-mode="lower" class="cm" title="Pants and shoes">Lower</button>
             </div>
             <div class="rotate-row">
-                <button id="rotLeft" class="rot" title="Rotate left">⟲</button>
-                <button id="rotRight" class="rot" title="Rotate right">⟳</button>
+                <button id="rotLeft" class="rot" title="Rotate left" aria-label="Rotate left">↶</button>
+                <button id="rotRight" class="rot" title="Rotate right" aria-label="Rotate right">↷</button>
             </div>
         </div>
 
-        <nav class="sidebar">
-            <div class="brand">
-                <img class="brand-logo" src="img/persian-vice-logo.png" alt="Persian Vice">
-                <span>PERSIAN VICE</span>
-                <small>CHARACTER STUDIO</small>
-            </div>
+        <div class="stage-hint"><span class="stage-dot"></span><span>CHARACTER PREVIEW</span><span class="stage-hint-line"></span><small>Adjustments update live</small></div>
 
-            <div class="gender-switch">
-                <button data-gender="male" class="gbtn active">Male</button>
-                <button data-gender="female" class="gbtn">Female</button>
-            </div>
-
-            <ul class="cats" id="catList"></ul>
-
-            <div class="sidebar-actions">
-                <button id="randomizeBtn" class="ghost">✦ &nbsp;Surprise me</button>
-            </div>
-        </nav>
-
-        <section class="panel">
-            <header class="panel-head">
-                <h1>Shape your identity</h1>
-                <p class="sub">Fine-tune your look, style, and outfit.</p>
+        <section class="creator-dock" aria-label="Character settings">
+            <header class="dock-heading">
+                <div>
+                    <p class="dock-kicker">YOUR LOOK, YOUR STORY</p>
+                    <h1>Make it yours<span>.</span></h1>
+                    <p class="dock-sub">Choose a category, then fine-tune your character.</p>
+                </div>
+                <div class="dock-step"><span>01</span><small>APPEARANCE</small></div>
             </header>
+
+            <nav class="category-rail" aria-label="Customization categories">
+                <ul class="cats" id="catList"></ul>
+            </nav>
 
             <div class="controls" id="controls"></div>
 
-            <footer class="panel-foot">
-                <button id="cancelBtn" class="btn ghost">Cancel</button>
-                <button id="saveBtn" class="btn primary"><span class="save-label">Save character</span><span aria-hidden="true">→</span></button>
+            <footer class="dock-foot">
+                <p class="save-note"><span class="save-dot"></span> Your changes are saved to your character</p>
+                <div class="dock-actions">
+                    <button id="cancelBtn" class="btn ghost" type="button">Cancel</button>
+                    <button id="saveBtn" class="btn primary" type="button"><span class="save-label">Save character</span><span aria-hidden="true">→</span></button>
+                </div>
             </footer>
         </section>
-
-        <div class="brand-watermark">VALERIAN</div>
     </div>
 
     <div id="spawn" class="hidden">
@@ -65,8 +72,7 @@
             <header class="spawn-head">
                 <div class="brand">
                     <img class="brand-logo" src="img/persian-vice-logo.png" alt="Persian Vice">
-                    <span>PERSIAN VICE</span>
-                    <small>CHOOSE YOUR CITY</small>
+                    <div class="brand-copy"><span>PERSIAN VICE</span><small>CHOOSE YOUR CITY</small></div>
                 </div>
                 <h1>Where do you want to start?</h1>
                 <p class="sub">Three main cities. Pick one, then teleport in.</p>
@@ -78,7 +84,7 @@
                 <button id="teleportBtn" class="btn primary" disabled>Teleport</button>
             </footer>
         </div>
-        <div class="brand-watermark">VALERIAN</div>
+        <div class="brand-watermark">PERSIAN VICE</div>
     </div>
 
     <div id="rules" class="hidden">
@@ -87,8 +93,7 @@
             <header class="contract-head">
                 <div class="brand">
                     <img class="brand-logo" src="img/persian-vice-logo.png" alt="Persian Vice">
-                    <span id="rulesBrand">PERSIAN VICE</span>
-                    <small id="rulesKicker">قرارداد شهروندی</small>
+                    <div class="brand-copy"><span id="rulesBrand">PERSIAN VICE</span><small id="rulesKicker">قرارداد شهروندی</small></div>
                 </div>
                 <h1 id="rulesTitle">قرارداد قوانین سرور</h1>
                 <p class="sub" id="rulesSubtitle"></p>
@@ -99,15 +104,11 @@
             <div class="contract-signs">
                 <div class="sign-box">
                     <span class="sign-label" id="serverSignTitle">امضا سرور</span>
-                    <div class="sign-line">
-                        <span id="serverSign" class="sign-ink shown"></span>
-                    </div>
+                    <div class="sign-line"><span id="serverSign" class="sign-ink shown"></span></div>
                 </div>
                 <div class="sign-box">
                     <span class="sign-label" id="playerSignTitle">امضا بازیکن</span>
-                    <div class="sign-line">
-                        <span id="playerSign" class="sign-ink"></span>
-                    </div>
+                    <div class="sign-line"><span id="playerSign" class="sign-ink"></span></div>
                 </div>
             </div>
 
@@ -116,7 +117,6 @@
                 <span class="tick"></span>
                 <span id="rulesCheckLabel">من قوانین را مطالعه کردم و می‌پذیرم</span>
             </label>
-
             <button id="rulesStartBtn" class="btn primary" type="button" disabled>Start</button>
         </article>
     </div>
