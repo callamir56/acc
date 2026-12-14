@@ -4,6 +4,14 @@ const monthSelect = document.getElementById('birthMonth');
 const daySelect = document.getElementById('birthDay');
 const form = document.getElementById('identityForm');
 
+// FiveM CEF serves resource assets from its cfx-nui origin; use that explicit
+// origin instead of relying on relative URL resolution inside the game.
+const nuiResource = typeof GetParentResourceName === 'function' ? GetParentResourceName() : null;
+if (nuiResource) {
+    document.getElementById('brandLogo').src = `https://cfx-nui-${nuiResource}/html/img/persian-vice-logo.png?v=3`;
+    document.getElementById('characterArt').src = `https://cfx-nui-${nuiResource}/html/img/registration-characters.png?v=3`;
+}
+
 // Handy browser preview without changing FiveM's normal NUI visibility behavior.
 if (new URLSearchParams(window.location.search).has('preview')) {
     document.body.classList.add('preview-mode');

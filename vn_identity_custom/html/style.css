@@ -1,7 +1,7 @@
 :root {
     --pink: #ff69b4;
     --pink-bright: #ff4ba5;
-    --surface: #111014;
+    --surface: #180e1b;
     --muted: #a7a2aa;
     --stroke: rgba(220, 210, 225, .17);
 }
@@ -20,8 +20,8 @@ body.has-ui::before, body.has-ui::after { opacity:1; }
     position:relative; z-index:1; pointer-events:auto; width:min(1000px, 96vw); min-height:600px;
     display:grid; grid-template-columns:34% 66%; overflow:hidden;
     border:1px solid rgba(255,177,218,.27); border-radius:23px;
-    background:linear-gradient(115deg, rgba(25,24,28,.98), rgba(14,14,17,.99) 72%);
-    box-shadow:0 28px 90px rgba(0,0,0,.58);
+    background:linear-gradient(115deg, rgba(34,17,37,.98), rgba(19,12,23,.99) 72%);
+    box-shadow:0 28px 90px rgba(0,0,0,.58), 0 0 50px rgba(255,74,162,.08);
     opacity:0; visibility:hidden; transform:translateY(14px) scale(.99); transition:.32s ease;
 }
 .card.visible { opacity:1; visibility:visible; transform:none; }
@@ -29,7 +29,7 @@ body.has-ui::before, body.has-ui::after { opacity:1; }
 @keyframes shake { 0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)} }
 .intro {
     position:relative; overflow:hidden; padding:29px 27px;
-    background:linear-gradient(155deg, rgba(255,255,255,.035), rgba(35,34,39,.18) 58%, rgba(12,12,15,.12));
+    background:linear-gradient(155deg, rgba(255,81,168,.14), rgba(87,32,81,.12) 58%, rgba(14,9,17,.08));
     border-right:1px solid var(--stroke);
 }
 .intro::after { content:''; position:absolute; width:250px; height:200px; left:-60px; bottom:-78px; border-radius:50%; background:rgba(255,255,255,.025); filter:blur(42px); pointer-events:none; }
