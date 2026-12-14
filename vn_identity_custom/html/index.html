@@ -3,61 +3,56 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Identity Registration</title>
+    <title>Persian Vice — Create identity</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <main class="card" id="registerBox">
         <aside class="intro">
-            <div class="brand"><span class="brand-mark">✦</span><span>VALERIAN CITY</span></div>
-            <div class="hero">
-                <p class="eyebrow">CITIZEN REGISTRATION <span></span></p>
-                <h1>Your story starts here.</h1>
-                <p class="subtitle">Create your identity and take your first step into the city.</p>
-            </div>
-            <p class="step-note"><b>01</b> PERSONAL DETAILS <span>────────</span> 02 CITY LIFE</p>
+            <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>Persian Vice</span></div>
+            <img class="character-art" src="img/registration-characters.png" alt="Two citizens of Persian Vice">
         </aside>
 
         <section class="form-area">
-        <div class="form-head"><strong>Personal details</strong><span>All fields are required</span></div>
-        <form id="identityForm" autocomplete="off">
-            <div class="grid two">
-                <label>First name
-                    <input id="firstname" required maxlength="16" placeholder="Your Name">
-                </label>
-                <label>Last name
-                    <input id="lastname" required maxlength="16" placeholder="Last Name">
-                </label>
-            </div>
+            <div class="form-head"><strong>Personal details</strong><span class="form-accent" aria-hidden="true"></span></div>
+            <form id="identityForm" autocomplete="off">
+                <div class="grid two">
+                    <label>First name
+                        <input id="firstname" required maxlength="16" placeholder="Your Name">
+                    </label>
+                    <label>Last name
+                        <input id="lastname" required maxlength="16" placeholder="Last Name">
+                    </label>
+                </div>
 
-            <div class="grid two">
-                <label>Date of birth
-                    <div class="date-fields">
-                        <select id="birthYear" required><option value="" selected disabled>Year</option></select>
-                        <select id="birthMonth" required><option value="" selected disabled>Month</option></select>
-                        <select id="birthDay" required><option value="" selected disabled>Day</option></select>
-                    </div>
-                </label>
-                <label>Height <small>(cm)</small>
-                    <input id="height" type="number" min="50" max="250" required placeholder="180">
-                </label>
-            </div>
+                <div class="grid two">
+                    <label>Date of birth
+                        <div class="date-fields">
+                            <select id="birthYear" required><option value="" selected disabled>Year</option></select>
+                            <select id="birthMonth" required><option value="" selected disabled>Month</option></select>
+                            <select id="birthDay" required><option value="" selected disabled>Day</option></select>
+                        </div>
+                    </label>
+                    <label>Height <small>(cm)</small>
+                        <input id="height" type="number" min="50" max="250" required placeholder="180">
+                    </label>
+                </div>
 
-            <div class="grid two">
-                <label>Gender
-                    <select id="sex">
-                        <option value="m">Male</option>
-                        <option value="f">Female</option>
-                    </select>
-                </label>
-                <label>Phone number
-                    <input id="phone" required maxlength="20" placeholder="09000000000">
-                </label>
-            </div>
+                <div class="grid two">
+                    <label>Gender
+                        <select id="sex">
+                            <option value="m">Male</option>
+                            <option value="f">Female</option>
+                        </select>
+                    </label>
+                    <label>Phone number
+                        <input id="phone" required maxlength="20" placeholder="09000000000">
+                    </label>
+                </div>
 
-            <button class="submit" type="submit"><span>Confirm identity</span><b>→</b></button>
-            <p class="notice">Your information is securely stored with us</p>
-        </form>
+                <button class="submit" type="submit"><span>Confirm identity</span><b aria-hidden="true">→</b></button>
+                <p class="notice">welcome to persian vice</p>
+            </form>
         </section>
     </main>
 
