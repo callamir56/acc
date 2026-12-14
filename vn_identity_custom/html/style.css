@@ -56,8 +56,16 @@ input, select {
     outline:none; background:rgba(255,255,255,.055); color:#fff; font:500 12px Inter,'Segoe UI',Arial,sans-serif; transition:.18s;
 }
 input::placeholder { color:#887c89; }
-select { appearance:none; }
+select {
+    appearance:none; padding-right:27px; cursor:pointer;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23ff8fc9' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:right 10px center; background-size:12px;
+}
 select option { background:#211624; color:#fff; }
+.unit-input { position:relative; display:block; width:100%; }
+.unit-input input { padding-right:48px; }
+.unit { position:absolute; right:10px; top:50%; transform:translateY(-50%); padding:4px 7px; border:1px solid rgba(255,143,201,.22); border-radius:6px; background:rgba(255,105,180,.09); color:#ffadd5; font-size:10px; font-weight:700; pointer-events:none; }
+.unit-input:focus-within input { border-color:var(--pink); box-shadow:0 0 0 2px rgba(255,105,180,.12); background:rgba(255,105,180,.07); }
 input:focus, select:focus { border-color:var(--pink); box-shadow:0 0 0 2px rgba(255,105,180,.12); background:rgba(255,105,180,.07); }
 .submit {
     width:100%; height:52px; margin-top:0; display:flex; align-items:center; justify-content:center; gap:16px;
