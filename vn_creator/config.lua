@@ -1,6 +1,6 @@
 Config = {}
 
-Config.FirstSpawn = vector4(-743.95, -2282.78, 13.06, 133.61)
+Config.FirstSpawn = vector3(-1037.55, -2736.88, 20.16)
 
 Config.FirstNeeds = {
     enabled = true,
