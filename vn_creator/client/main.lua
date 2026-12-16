@@ -24,7 +24,7 @@ local applyGeneration = 0
 local loadGeneration = 0
 local scheduleGeneration = 0
 
-local CAMERA_PRESET = { zoom = 2.80, offset = -0.12, aimY = 1.00, fov = 52.0 }
+local CAMERA_PRESET = { zoom = 2.80, offset = -0.12, aimY = 0.15, fov = 52.0 }
 
 local function notify(message)
     BeginTextCommandThefeedPost('STRING')
