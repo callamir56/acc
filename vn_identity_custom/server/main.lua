@@ -389,6 +389,9 @@ local function syncXPlayerIdentity(source, xPlayer, user, notifyRegistration)
         fullName = fullName,
         firstName = firstname,
         lastName = lastname,
+        firstname = firstname,
+        lastname = lastname,
+        name = fullName,
         dateofbirth = dateofbirth,
         sex = sex,
         height = height,
@@ -399,6 +402,16 @@ local function syncXPlayerIdentity(source, xPlayer, user, notifyRegistration)
         fromDatabase = true,
         fromIdentity = true
     }
+
+    local playerState = Player(source)
+    if playerState and playerState.state then
+        playerState.state:set('firstName', firstname, true)
+        playerState.state:set('lastName', lastname, true)
+        playerState.state:set('firstname', firstname, true)
+        playerState.state:set('lastname', lastname, true)
+        playerState.state:set('name', fullName, true)
+        playerState.state:set('identity', profile, true)
+    end
 
     TriggerClientEvent('vn-hud:client:setProfile', source, profile)
     TriggerClientEvent('vn-hud:client:setIdentity', source, profile)

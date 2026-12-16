@@ -92,7 +92,14 @@ local function syncIdentityLocally(rawIdentity)
 
     lastIdentity = identity
     lastSex = identity.sex or lastSex
-
+    pcall(function()
+        LocalPlayer.state:set('firstName', identity.firstname, true)
+        LocalPlayer.state:set('lastName', identity.lastname, true)
+        LocalPlayer.state:set('firstname', identity.firstname, true)
+        LocalPlayer.state:set('lastname', identity.lastname, true)
+        LocalPlayer.state:set('name', identity.fullName, true)
+        LocalPlayer.state:set('identity', identity, true)
+    end)
 
     local profile = {
         fullName = identity.fullName,
@@ -182,11 +189,13 @@ local function MoveToFirstSpawn()
 end
 
 local function ReleasePlayer()
-    if not playerLocked then return end
-
     local ped = PlayerPedId()
-    FreezeEntityPosition(ped, false)
-    SetEntityInvincible(ped, false)
+    if DoesEntityExist(ped) then
+        FreezeEntityPosition(ped, false)
+        SetEntityCollision(ped, true, true)
+        SetEntityHasGravity(ped, true)
+        SetEntityInvincible(ped, false)
+    end
     SetPlayerControl(PlayerId(), true, 0)
     playerLocked = false
 end

@@ -117,11 +117,13 @@ local function lockAtFirstSpawn()
 end
 
 local function releaseFirstSpawn()
-    if not playerLocked then return end
-
     local ped = PlayerPedId()
-    FreezeEntityPosition(ped, false)
-    SetEntityInvincible(ped, false)
+    if DoesEntityExist(ped) then
+        FreezeEntityPosition(ped, false)
+        SetEntityCollision(ped, true, true)
+        SetEntityHasGravity(ped, true)
+        SetEntityInvincible(ped, false)
+    end
     SetPlayerControl(PlayerId(), true, 0)
     playerLocked = false
 end
