@@ -1,6 +1,6 @@
 Config = {}
 
-Config.FirstSpawn = vector3(-1037.55, -2736.88, 20.16)
+Config.FirstSpawn = { x = -1037.55, y = -2736.88, z = 20.16 }
 
 Config.FirstNeeds = {
     enabled = true,

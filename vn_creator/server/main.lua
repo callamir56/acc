@@ -1,5 +1,3 @@
-local ESX = nil
-local callbacksRegistered = false
 local saveLocks = {}
 local persistFullNeeds
 local giveStarterItems
@@ -10,24 +8,6 @@ local function log(message)
     print(('[%s] %s'):format(RESOURCE_NAME, message))
 end
 
-local function getESX()
-    if ESX then return ESX end
-
-    if GetResourceState('es_extended') == 'started' then
-        local ok, object = pcall(function()
-            return exports['es_extended']:getSharedObject()
-        end)
-        if ok and object then ESX = object end
-    end
-
-    if not ESX then
-        TriggerEvent('esx:getSharedObject', function(object)
-            ESX = object
-        end)
-    end
-
-    return ESX
-end
 
 local function dbQuery(query, params, callback)
     params = params or {}
@@ -323,9 +303,7 @@ RegisterNetEvent('jade_creator:save', function(rawSkin, firstTime)
     local source = source
     if source <= 0 or saveLocks[source] then return end
 
-    local sharedObject = getESX()
-    local xPlayer = sharedObject and sharedObject.GetPlayerFromId(source)
-    if not xPlayer then return end
+    local xPlayer = nil
 
     local skin, validationError = sanitizeSkin(rawSkin)
     if not skin then
@@ -389,49 +367,31 @@ RegisterNetEvent('jade_creator:save', function(rawSkin, firstTime)
     end)
 end)
 
-local function registerCallbacks()
-    if callbacksRegistered then return end
-    callbacksRegistered = true
+RegisterNetEvent('jade_creator:getSkin', function(requestId)
+    local playerId = source
+    local cached = getSkinCache(playerId)
+    if cached then
+        TriggerClientEvent('jade_creator:getSkinResult', playerId, requestId, cached)
+        return
+    end
 
-    ESX.RegisterServerCallback('jade_creator:getSkin', function(source, callback)
-        local xPlayer = ESX.GetPlayerFromId(source)
-        if not xPlayer then callback(nil) return end
-
-        local cached = getSkinCache(source)
-        if cached then callback(cached) return end
-
-        fetchSkin(source, xPlayer, function(skin)
-            if skin then setSkinCache(source, skin) end
-            callback(skin)
-        end)
+    fetchSkin(playerId, nil, function(skin)
+        if skin then setSkinCache(playerId, skin) end
+        TriggerClientEvent('jade_creator:getSkinResult', playerId, requestId, skin)
     end)
+end)
 
-    ESX.RegisterServerCallback('jade_creator:hasSkin', function(source, callback)
-        local xPlayer = ESX.GetPlayerFromId(source)
-        if not xPlayer then callback(false) return end
+RegisterNetEvent('jade_creator:hasSkin', function(requestId)
+    local playerId = source
+    local cached = getSkinCache(playerId)
+    if cached then
+        TriggerClientEvent('jade_creator:hasSkinResult', playerId, requestId, true)
+        return
+    end
 
-        local cached = getSkinCache(source)
-        if cached then callback(true) return end
-
-        fetchSkin(source, xPlayer, function(skin)
-            if skin then setSkinCache(source, skin) end
-            callback(skin ~= nil)
-        end)
-    end)
-end
-
-AddEventHandler('esx:playerLoaded', function(playerId, xPlayer)
-    playerId = tonumber(playerId) or tonumber(source)
-    if not playerId or playerId <= 0 then return end
-
-    CreateThread(function()
-        Wait(400)
-        xPlayer = xPlayer or (getESX() and ESX.GetPlayerFromId(playerId))
-        if not xPlayer then return end
-
-        fetchSkin(playerId, xPlayer, function(skin)
-            if skin then setSkinCache(playerId, skin) end
-        end)
+    fetchSkin(playerId, nil, function(skin)
+        if skin then setSkinCache(playerId, skin) end
+        TriggerClientEvent('jade_creator:hasSkinResult', playerId, requestId, skin ~= nil)
     end)
 end)
 
@@ -449,11 +409,7 @@ end
 persistFullNeeds = function(source)
     if Config.FirstNeeds and Config.FirstNeeds.enabled == false then return end
 
-    local sharedObject = getESX()
-    local xPlayer = sharedObject and sharedObject.GetPlayerFromId(source)
-    if not xPlayer then return end
-
-    fetchUserRows(source, xPlayer, function(_, matchedIdentifier, success)
+    fetchUserRows(source, nil, function(_, matchedIdentifier, success)
         if not success or not matchedIdentifier then return end
 
         dbUpdate(
@@ -524,15 +480,6 @@ local function addStarterItem(source, name, count)
                 return true
             end
         end
-    end
-
-    local sharedObject = getESX()
-    local xPlayer = sharedObject and sharedObject.GetPlayerFromId(source)
-    if xPlayer and type(xPlayer.addInventoryItem) == 'function' then
-        local ok = pcall(function()
-            xPlayer.addInventoryItem(name, count)
-        end)
-        if ok then return true end
     end
 
     return false
@@ -618,20 +565,3 @@ AddEventHandler('playerDropped', function()
     starterBusy[source] = nil
     starterDone[source] = nil
 end)
-
-CreateThread(function()
-    while getESX() == nil do Wait(100) end
-    registerCallbacks()
-
-    Wait(500)
-    for _, player in ipairs(GetPlayers()) do
-        local playerId = tonumber(player)
-        local xPlayer = playerId and ESX.GetPlayerFromId(playerId)
-        if xPlayer then
-            fetchSkin(playerId, xPlayer, function(skin)
-                if skin then setSkinCache(playerId, skin) end
-            end)
-        end
-    end
-end)
-

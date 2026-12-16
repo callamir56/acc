@@ -1,5 +1,3 @@
-local ESX = nil
-
 local creatorOpen = false
 local firstTimeOpen = false
 local currentSkin = nil
@@ -30,24 +28,36 @@ local CAMERA_PRESET = { zoom = 2.30, offset = -0.55, aimY = -0.20, fov = 55.0 }
 
 local HEAD_BONE = 0x796E
 
-local function getESX()
-    if ESX then return ESX end
-
-    if GetResourceState('es_extended') == 'started' then
-        local ok, object = pcall(function()
-            return exports['es_extended']:getSharedObject()
-        end)
-        if ok and object then ESX = object end
-    end
-
-    if not ESX then
-        TriggerEvent('esx:getSharedObject', function(object)
-            ESX = object
-        end)
-    end
-
-    return ESX
+local function notify(message)
+    BeginTextCommandThefeedPost('STRING')
+    AddTextComponentSubstringPlayerName(tostring(message or ''))
+    EndTextCommandThefeedPostTicker(false, false)
 end
+
+local requestSequence = 0
+local pendingRequests = {}
+
+local function requestServer(eventName, callback)
+    requestSequence = requestSequence + 1
+    local requestId = requestSequence
+    pendingRequests[requestId] = callback
+    TriggerServerEvent(eventName, requestId)
+    SetTimeout(10000, function()
+        local pending = pendingRequests[requestId]
+        if pending then
+            pendingRequests[requestId] = nil
+            pending(nil)
+        end
+    end)
+end
+
+RegisterNetEvent('jade_creator:getSkinResult', function(requestId, result)
+    local callback = pendingRequests[tonumber(requestId)]
+    if callback then
+        pendingRequests[tonumber(requestId)] = nil
+        callback(result)
+    end
+end)
 
 local function shallowCopy(source)
     local copy = {}
@@ -390,7 +400,7 @@ local function saveCharacter()
         if not creatorOpen or savePending then return end
 
         if not isValidSkin(skin) then
-            if ESX then ESX.ShowNotification('~r~Could not read character data.') end
+            notify('Could not read character data.')
             return
         end
 
@@ -406,13 +416,13 @@ local function saveCharacter()
 end
 
 local function loadSavedSkin(force)
-    if not ESX or creatorOpen then return end
+    if creatorOpen then return end
     if skinLoadedThisSpawn and not force then return end
 
     loadGeneration = loadGeneration + 1
     local generation = loadGeneration
 
-    ESX.TriggerServerCallback('jade_creator:getSkin', function(skin)
+    requestServer('jade_creator:getSkin', function(skin)
         if generation ~= loadGeneration or creatorOpen then return end
 
         if isValidSkin(skin) then
@@ -489,12 +499,10 @@ RegisterNetEvent('jade_creator:open', function(data)
             openWithSkin(liveSkin)
         elseif isValidSkin(lastAppliedSkin) then
             openWithSkin(lastAppliedSkin)
-        elseif ESX then
-            ESX.TriggerServerCallback('jade_creator:getSkin', function(databaseSkin)
-                openWithSkin(databaseSkin)
-            end)
         else
-            openWithSkin(nil)
+            requestServer('jade_creator:getSkin', function(databaseSkin)
+                if creatorOpen and session == creatorSession then openWithSkin(databaseSkin) end
+            end)
         end
     end)
 end)
@@ -520,7 +528,7 @@ RegisterNetEvent('jade_creator:saveResult', function(success, message, savedSkin
         end
 
         SendNUIMessage({ action = 'saving', value = false })
-        if ESX then ESX.ShowNotification('~g~' .. (message or 'Character saved.')) end
+        notify(message or 'Character saved.')
 
         if firstTimeOpen then
             finishFirstSpawn()
@@ -530,7 +538,7 @@ RegisterNetEvent('jade_creator:saveResult', function(success, message, savedSkin
     else
         savePending = false
         SendNUIMessage({ action = 'saving', value = false })
-        if ESX then ESX.ShowNotification('~r~' .. (message or 'Failed to save.')) end
+        notify(message or 'Failed to save.')
     end
 end)
 
@@ -603,7 +611,7 @@ end)
 
 RegisterNUICallback('jade_cancel', function(_, callback)
     if firstTimeOpen or savePending then
-        if ESX then ESX.ShowNotification('~y~Please save your character to continue.') end
+        notify('Please save your character to continue.')
         callback('blocked')
         return
     end
@@ -612,23 +620,9 @@ RegisterNUICallback('jade_cancel', function(_, callback)
     callback('ok')
 end)
 
-RegisterNetEvent('esx:playerLoaded', function()
-    skinLoadedThisSpawn = false
-    currentSkin = nil
-    lastAppliedSkin = nil
-    registeredFirstName = ''
-    registeredLastName = ''
-    loadGeneration = loadGeneration + 1
-    scheduleSkinLoad(2500, true)
-end)
-
 RegisterNetEvent('esx_identity_custom:identityUpdated', function(profile)
     if type(profile) ~= 'table' then return end
     rememberIdentityName(profile.firstName or profile.firstname, profile.lastName or profile.lastname)
-end)
-
-RegisterNetEvent('esx:onPlayerSpawn', function()
-    scheduleSkinLoad(1500, not skinLoadedThisSpawn)
 end)
 
 AddEventHandler('playerSpawned', function()
@@ -649,14 +643,12 @@ AddEventHandler('skinchanger:modelLoaded', function()
 end)
 
 CreateThread(function()
-    while getESX() == nil do Wait(100) end
-
     Wait(3500)
     if not creatorOpen and not skinLoadedThisSpawn then scheduleSkinLoad(0, true) end
 
     while true do
         Wait(30000)
-        if not creatorOpen and ESX and not skinLoadedThisSpawn then
+        if not creatorOpen and not skinLoadedThisSpawn then
             scheduleSkinLoad(0, false)
         end
     end

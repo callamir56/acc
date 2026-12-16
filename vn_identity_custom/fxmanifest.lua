@@ -3,7 +3,7 @@ game 'gta5'
 
 name 'vn_identity_custom'
 author 'Valerian'
-description 'Identity registration synced with ESX, vn_creator and vn-hud'
+description 'Standalone identity registration with vn_creator and vn-hud'
 version '1.2.0'
 
 ui_page 'html/index.html'
@@ -27,8 +27,6 @@ server_scripts {
 }
 
 dependencies {
-    'oxmysql',
-    'es_extended',
-    'esx_skin'
+    'oxmysql'
 }
 

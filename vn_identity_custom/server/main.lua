@@ -1,5 +1,3 @@
-local ESX = nil
-local callbackRegistered = false
 local registrationLocks = {}
 
 local RESOURCE_NAME = GetCurrentResourceName()
@@ -8,24 +6,6 @@ local function log(message)
     print(('[%s] %s'):format(RESOURCE_NAME, message))
 end
 
-local function getESX()
-    if ESX then return ESX end
-
-    if GetResourceState('es_extended') == 'started' then
-        local ok, object = pcall(function()
-            return exports['es_extended']:getSharedObject()
-        end)
-        if ok and object then ESX = object end
-    end
-
-    if not ESX then
-        TriggerEvent('esx:getSharedObject', function(object)
-            ESX = object
-        end)
-    end
-
-    return ESX
-end
 
 local function dbQuery(query, params, callback)
     params = params or {}
@@ -159,14 +139,26 @@ local function sanitizeName(value)
 end
 
 local function getIdentifier(xPlayer)
-    if not xPlayer then return nil end
+    if xPlayer then
+        if type(xPlayer.getIdentifier) == 'function' then
+            local ok, identifier = pcall(xPlayer.getIdentifier)
+            if ok and trim(identifier) ~= '' then return trim(identifier) end
+        end
 
-    if type(xPlayer.getIdentifier) == 'function' then
-        local ok, identifier = pcall(xPlayer.getIdentifier)
-        if ok and trim(identifier) ~= '' then return trim(identifier) end
+        if trim(xPlayer.identifier) ~= '' then return trim(xPlayer.identifier) end
     end
 
-    return trim(xPlayer.identifier) ~= '' and trim(xPlayer.identifier) or nil
+    return nil
+end
+
+local function getIdentifierForSource(source)
+    local identifiers = GetPlayerIdentifiers(source)
+    for _, prefix in ipairs({ 'license:', 'license2:', 'steam:', 'fivem:' }) do
+        for _, identifier in ipairs(identifiers) do
+            if identifier:sub(1, #prefix) == prefix then return identifier end
+        end
+    end
+    return identifiers[1]
 end
 
 local function addIdentifier(candidates, seen, identifier)
@@ -368,7 +360,7 @@ local function getGroup(xPlayer)
 end
 
 local function syncXPlayerIdentity(source, xPlayer, user, notifyRegistration)
-    if not xPlayer or not isIdentityComplete(user) then return false end
+    if not isIdentityComplete(user) then return false end
 
     local firstname = sanitizeName(user.firstname)
     local lastname = sanitizeName(user.lastname)
@@ -378,24 +370,20 @@ local function syncXPlayerIdentity(source, xPlayer, user, notifyRegistration)
     local height = tonumber(user.height)
     local phone = trim(user.phone_number)
 
-    if type(xPlayer.setName) == 'function' then pcall(xPlayer.setName, fullName) end
-
-    if type(xPlayer.set) == 'function' then
-        pcall(xPlayer.set, 'firstName', firstname)
-        pcall(xPlayer.set, 'lastName', lastname)
-        pcall(xPlayer.set, 'firstname', firstname)
-        pcall(xPlayer.set, 'lastname', lastname)
-        pcall(xPlayer.set, 'dateofbirth', dateofbirth)
-        pcall(xPlayer.set, 'sex', sex)
-        pcall(xPlayer.set, 'height', height)
-        pcall(xPlayer.set, 'phone_number', phone)
+    if xPlayer then
+        if type(xPlayer.setName) == 'function' then pcall(xPlayer.setName, fullName) end
+        if type(xPlayer.set) == 'function' then
+            pcall(xPlayer.set, 'firstName', firstname)
+            pcall(xPlayer.set, 'lastName', lastname)
+            pcall(xPlayer.set, 'firstname', firstname)
+            pcall(xPlayer.set, 'lastname', lastname)
+            pcall(xPlayer.set, 'dateofbirth', dateofbirth)
+            pcall(xPlayer.set, 'sex', sex)
+            pcall(xPlayer.set, 'height', height)
+            pcall(xPlayer.set, 'phone_number', phone)
+        end
     end
 
-    TriggerClientEvent('esx:setPlayerData', source, 'firstName', firstname)
-    TriggerClientEvent('esx:setPlayerData', source, 'lastName', lastname)
-    TriggerClientEvent('esx:setPlayerData', source, 'firstname', firstname)
-    TriggerClientEvent('esx:setPlayerData', source, 'lastname', lastname)
-    TriggerClientEvent('esx:setPlayerData', source, 'name', fullName)
 
     local profile = {
         fullName = fullName,
@@ -441,54 +429,40 @@ end
 
 local function sendError(source, message)
     TriggerClientEvent('esx_identity_custom:registrationError', source, message)
-    TriggerClientEvent('esx:showNotification', source, message)
 end
 
-local function registerIdentityCallback()
-    if callbackRegistered then return end
-    callbackRegistered = true
-
-    ESX.RegisterServerCallback('esx_identity_custom:checkIdentity', function(source, callback)
-        local xPlayer = ESX.GetPlayerFromId(source)
-        if not xPlayer then
-            callback({ registered = false, hasSkin = false })
+RegisterNetEvent('esx_identity_custom:checkIdentity', function(requestId)
+    local playerId = source
+    fetchUserRows(playerId, nil, function(rows, matchedIdentifier, success)
+        if not success then
+            TriggerClientEvent('esx_identity_custom:checkIdentityResult', playerId, requestId, { registered = false, hasSkin = false })
             return
         end
 
-        fetchUserRows(source, xPlayer, function(rows, matchedIdentifier, success)
-            if not success then
-                callback({ registered = false, hasSkin = false })
-                return
-            end
+        local user, anySkin = chooseBestUser(rows)
+        local registered = isIdentityComplete(user)
+        if registered then syncXPlayerIdentity(playerId, nil, user, false) end
 
-            local user, anySkin = chooseBestUser(rows)
-            local registered = isIdentityComplete(user)
-
-            if registered then syncXPlayerIdentity(source, xPlayer, user, false) end
-
-            callback({
-                registered = registered,
-                hasSkin = anySkin,
-                firstname = user and user.firstname or nil,
-                lastname = user and user.lastname or nil,
-                fullName = user and trim(('%s %s'):format(user.firstname or '', user.lastname or '')) or nil,
-                dateofbirth = user and user.dateofbirth or nil,
-                sex = user and user.sex or nil,
-                height = user and user.height or nil,
-                phone_number = user and user.phone_number or nil,
-                identifier = matchedIdentifier
-            })
-        end)
+        TriggerClientEvent('esx_identity_custom:checkIdentityResult', playerId, requestId, {
+            registered = registered,
+            hasSkin = anySkin,
+            firstname = user and user.firstname or nil,
+            lastname = user and user.lastname or nil,
+            fullName = user and trim(('%s %s'):format(user.firstname or '', user.lastname or '')) or nil,
+            dateofbirth = user and user.dateofbirth or nil,
+            sex = user and user.sex or nil,
+            height = user and user.height or nil,
+            phone_number = user and user.phone_number or nil,
+            identifier = matchedIdentifier
+        })
     end)
-end
+end)
 
 RegisterNetEvent('esx_identity_custom:registerIdentity', function(data)
     local source = source
     if source <= 0 or registrationLocks[source] or type(data) ~= 'table' then return end
 
-    local sharedObject = getESX()
-    local xPlayer = sharedObject and sharedObject.GetPlayerFromId(source)
-    if not xPlayer then return end
+    local xPlayer = nil
 
     local firstname = sanitizeName(data.firstname or data.firstName)
     local lastname = sanitizeName(data.lastname or data.lastName)
@@ -578,7 +552,7 @@ RegisterNetEvent('esx_identity_custom:registerIdentity', function(data)
             return
         end
 
-        local identifier = getIdentifier(xPlayer)
+        local identifier = getIdentifierForSource(source)
         if not identifier then
             registrationLocks[source] = nil
             sendError(source, 'No valid player identifier was found.')
@@ -615,44 +589,6 @@ RegisterNetEvent('esx_identity_custom:registerIdentity', function(data)
     end)
 end)
 
-AddEventHandler('esx:playerLoaded', function(playerId, xPlayer)
-    playerId = tonumber(playerId) or tonumber(source)
-    if not playerId or playerId <= 0 then return end
-
-    CreateThread(function()
-        Wait(250)
-        xPlayer = xPlayer or (getESX() and ESX.GetPlayerFromId(playerId))
-        if not xPlayer then return end
-
-        fetchUserRows(playerId, xPlayer, function(rows)
-            local user = chooseBestUser(rows)
-            if isIdentityComplete(user) then
-                syncXPlayerIdentity(playerId, xPlayer, user, false)
-                log(('Loaded RP identity for ID %d: %s %s'):format(playerId, user.firstname, user.lastname))
-            end
-        end)
-    end)
-end)
-
 AddEventHandler('playerDropped', function()
     registrationLocks[source] = nil
-end)
-
-CreateThread(function()
-    while getESX() == nil do Wait(100) end
-    registerIdentityCallback()
-
-    Wait(500)
-    for _, player in ipairs(GetPlayers()) do
-        local playerId = tonumber(player)
-        local xPlayer = playerId and ESX.GetPlayerFromId(playerId)
-        if xPlayer then
-            fetchUserRows(playerId, xPlayer, function(rows)
-                local user = chooseBestUser(rows)
-                if isIdentityComplete(user) then
-                    syncXPlayerIdentity(playerId, xPlayer, user, false)
-                end
-            end)
-        end
-    end
 end)

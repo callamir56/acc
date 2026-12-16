@@ -27,7 +27,5 @@ server_scripts {
 }
 
 dependencies {
-    'oxmysql',
-    'es_extended',
-    'skinchanger'
+    'oxmysql'
 }

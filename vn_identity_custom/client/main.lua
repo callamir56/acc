@@ -1,5 +1,3 @@
-local ESX = nil
-
 local isRegistered = false
 local hasSkin = false
 local firstTimeFlow = false
@@ -14,6 +12,12 @@ local checkToken = 0
 local creatorToken = 0
 local protectUntil = 0
 local protecting = false
+
+local function notify(message)
+    BeginTextCommandThefeedPost('STRING')
+    AddTextComponentSubstringPlayerName(tostring(message or ''))
+    EndTextCommandThefeedPostTicker(false, false)
+end
 
 local function trim(value)
     if value == nil then return '' end
@@ -82,38 +86,6 @@ local function mergeIdentity(primary, fallback)
     return merged
 end
 
-local function getESX()
-    if ESX then return ESX end
-
-    if GetResourceState('es_extended') == 'started' then
-        local ok, object = pcall(function()
-            return exports['es_extended']:getSharedObject()
-        end)
-
-        if ok and object then ESX = object end
-    end
-
-    if not ESX then
-        TriggerEvent('esx:getSharedObject', function(object)
-            ESX = object
-        end)
-    end
-
-    return ESX
-end
-
-local function setESXPlayerData(key, value)
-    if not ESX then return end
-
-    if type(ESX.SetPlayerData) == 'function' then
-        pcall(ESX.SetPlayerData, key, value)
-    end
-
-    if type(ESX.PlayerData) == 'table' then
-        ESX.PlayerData[key] = value
-    end
-end
-
 local function syncIdentityLocally(rawIdentity)
     local identity = normalizeIdentity(rawIdentity)
     if not identity or identity.fullName == '' then return false end
@@ -121,11 +93,6 @@ local function syncIdentityLocally(rawIdentity)
     lastIdentity = identity
     lastSex = identity.sex or lastSex
 
-    setESXPlayerData('firstName', identity.firstname)
-    setESXPlayerData('lastName', identity.lastname)
-    setESXPlayerData('firstname', identity.firstname)
-    setESXPlayerData('lastname', identity.lastname)
-    setESXPlayerData('name', identity.fullName)
 
     local profile = {
         fullName = identity.fullName,
@@ -256,7 +223,7 @@ function OpenCharacterCreator(sex)
         firstTimeFlow = false
         creatorAck = false
         ReleasePlayer()
-        TriggerEvent('esx_skin:openSaveableMenu')
+        print('[vn_identity_custom] vn_creator is not started; cannot open the character editor.')
         return
     end
 
@@ -281,71 +248,64 @@ function OpenCharacterCreator(sex)
         if currentToken ~= creatorToken then return end
 
         if not creatorAck and firstTimeFlow then
-            print('[vn_identity_custom] Creator did not acknowledge opening; falling back to esx_skin.')
-            firstTimeFlow = false
-            ReleasePlayer()
-            TriggerEvent('esx_skin:openSaveableMenu')
+            print('[vn_identity_custom] Creator did not acknowledge opening; check that vn_creator is started.')
         end
     end)
 end
 
+local function handleIdentityCheck(raw, currentToken)
+    if currentToken ~= checkToken then return end
+    checking = false
+
+    local info = normalizeCheckResult(raw)
+    isRegistered = info.registered
+    hasSkin = info.hasSkin
+    lastSex = normalizeSex(info.sex or lastSex)
+
+    if info.registered and info.fullName ~= '' then syncIdentityLocally(info) end
+
+    if not info.registered then
+        firstTimeFlow = true
+        MoveToFirstSpawn()
+        SetNuiFocus(true, true)
+        SendNUIMessage({ action = 'showRegister' })
+        return
+    end
+
+    SetNuiFocus(false, false)
+    SendNUIMessage({ action = 'hideRegister' })
+
+    if not info.hasSkin then
+        firstTimeFlow = true
+        MoveToFirstSpawn()
+        Wait(500)
+        OpenCharacterCreator(info.sex or lastSex)
+        return
+    end
+
+    firstTimeFlow = false
+    hasSkin = true
+    ReleasePlayer()
+    if GetResourceState('vn_creator') == 'started' then TriggerEvent('jade_creator:requestLoad') end
+end
+
+RegisterNetEvent('esx_identity_custom:checkIdentityResult', function(requestId, raw)
+    if tonumber(requestId) == checkToken then handleIdentityCheck(raw, checkToken) end
+end)
+
 function CheckIdentity()
-    if checking or not ESX then return end
+    if checking then return end
 
     checking = true
     checkToken = checkToken + 1
     local currentToken = checkToken
-
-    ESX.TriggerServerCallback('esx_identity_custom:checkIdentity', function(raw)
-        if currentToken ~= checkToken then return end
-        checking = false
-
-        local info = normalizeCheckResult(raw)
-        isRegistered = info.registered
-        hasSkin = info.hasSkin
-        lastSex = normalizeSex(info.sex or lastSex)
-
-        if info.registered and info.fullName ~= '' then
-            syncIdentityLocally(info)
-        end
-
-        if not info.registered then
-            firstTimeFlow = true
-            MoveToFirstSpawn()
-            SetNuiFocus(true, true)
-            SendNUIMessage({ action = 'showRegister' })
-            return
-        end
-
-        SetNuiFocus(false, false)
-        SendNUIMessage({ action = 'hideRegister' })
-
-        if not info.hasSkin then
-            print('[vn_identity_custom] Identity exists but no skin was found; opening creator.')
-            firstTimeFlow = true
-            MoveToFirstSpawn()
-            Wait(500)
-            OpenCharacterCreator(info.sex or lastSex)
-            return
-        end
-
-        firstTimeFlow = false
-        hasSkin = true
-        ReleasePlayer()
-
-        if GetResourceState('vn_creator') == 'started' then
-            TriggerEvent('jade_creator:requestLoad')
-        end
-    end)
+    TriggerServerEvent('esx_identity_custom:checkIdentity', currentToken)
 
     SetTimeout(10000, function()
         if currentToken ~= checkToken or not checking then return end
-
         checking = false
-        print('[vn_identity_custom] Identity callback timed out; scheduling another check.')
-        SetTimeout(2000, function()
-            if not checking then CheckIdentity() end
-        end)
+        print('[vn_identity_custom] Database check timed out; retrying.')
+        SetTimeout(2000, function() if not checking then CheckIdentity() end end)
     end)
 end
 
@@ -358,32 +318,9 @@ RegisterNetEvent('jade_creator:noSkin', function()
     end
 end)
 
-RegisterNetEvent('esx:playerLoaded', function(playerData)
-    isRegistered = false
-    hasSkin = false
-    registrationPending = false
-    pendingIdentity = nil
-
-    if type(playerData) == 'table' then
-        local identity = normalizeIdentity(playerData)
-        if identity and identity.fullName ~= '' then
-            syncIdentityLocally(identity)
-        end
-    end
-
-    CreateThread(function()
-        Wait(1500)
-        CheckIdentity()
-    end)
-end)
-
 CreateThread(function()
-    while getESX() == nil do Wait(100) end
-
     Wait(6000)
-    if not isRegistered and not firstTimeFlow then
-        CheckIdentity()
-    end
+    if not isRegistered and not firstTimeFlow then CheckIdentity() end
 end)
 
 RegisterNUICallback('submitIdentity', function(data, cb)
@@ -399,7 +336,7 @@ RegisterNUICallback('submitIdentity', function(data, cb)
 
     local identity = normalizeIdentity(data)
     if not identity or identity.firstname == '' or identity.lastname == '' then
-        if ESX then ESX.ShowNotification('First name and last name are required.') end
+        notify('First name and last name are required.')
         cb('invalid')
         return
     end
@@ -423,7 +360,7 @@ RegisterNUICallback('submitIdentity', function(data, cb)
     SetTimeout(15000, function()
         if registrationPending then
             registrationPending = false
-            if ESX then ESX.ShowNotification('Identity registration timed out. Please try again.') end
+            notify('Identity registration timed out. Please try again.')
         end
     end)
 end)
@@ -442,7 +379,7 @@ end)
 
 RegisterNUICallback('registrationError', function(data, cb)
     registrationPending = false
-    if data and data.message and ESX then ESX.ShowNotification(data.message) end
+    if data and data.message then notify(data.message) end
     cb('ok')
 end)
 
@@ -453,7 +390,7 @@ RegisterNetEvent('esx_identity_custom:registrationComplete', function(info)
     SetNuiFocus(false, false)
     SendNUIMessage({ action = 'hideRegister' })
 
-    if ESX then ESX.ShowNotification('Identity saved successfully.') end
+    notify('Identity saved successfully.')
 
     local completeIdentity = mergeIdentity(info, pendingIdentity)
     pendingIdentity = nil
@@ -492,7 +429,7 @@ end)
 
 RegisterNetEvent('esx_identity_custom:registrationError', function(message)
     registrationPending = false
-    if ESX then ESX.ShowNotification(message or 'Please complete all fields correctly.') end
+    notify(message or 'Please complete all fields correctly.')
 end)
 
 AddEventHandler('onResourceStop', function(resource)
