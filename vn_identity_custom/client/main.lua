@@ -8,6 +8,7 @@ local playerLocked = false
 local lastSex = 'm'
 local lastIdentity = nil
 local pendingIdentity = nil
+local lastKnownPosition = nil
 local checkToken = 0
 local creatorToken = 0
 local protectUntil = 0
@@ -309,6 +310,7 @@ local function handleIdentityCheck(raw, currentToken)
     isRegistered = info.registered
     hasSkin = info.hasSkin
     lastSex = normalizeSex(info.sex or lastSex)
+    lastKnownPosition = info.lastPosition
 
     if info.registered and info.fullName ~= '' then syncIdentityLocally(info) end
 
@@ -370,6 +372,19 @@ end)
 CreateThread(function()
     Wait(6000)
     if not isRegistered and not firstTimeFlow then CheckIdentity() end
+end)
+
+AddEventHandler('playerSpawned', function()
+    CreateThread(function()
+        Wait(2500)
+        if firstTimeFlow then return end
+        if isRegistered and hasSkin and lastKnownPosition then
+            RestoreLastPosition(lastKnownPosition)
+            ReleasePlayer()
+        elseif not isRegistered and not checking then
+            CheckIdentity()
+        end
+    end)
 end)
 
 CreateThread(function()
