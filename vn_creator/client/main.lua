@@ -70,28 +70,50 @@ local function isValidSkin(skin)
     return type(skin) == 'table' and next(skin) ~= nil
 end
 
-local function lockAtFirstSpawn()
+local function placeAtFirstSpawn()
     local spawn = Config.FirstSpawn
-    if not spawn then
+    if not spawn then return false end
+
+    local ped = PlayerPedId()
+    if not DoesEntityExist(ped) then return false end
+
+    FreezeEntityPosition(ped, true)
+    SetEntityInvincible(ped, true)
+    SetPlayerControl(PlayerId(), false, 0)
+    SetEntityCoordsNoOffset(ped, spawn.x, spawn.y, spawn.z + 1.0, false, false, true)
+
+    local deadline = GetGameTimer() + 8000
+    local groundFound, groundZ = false, nil
+    while GetGameTimer() < deadline do
+        RequestCollisionAtCoord(spawn.x, spawn.y, spawn.z)
+        if HasCollisionLoadedAroundEntity(ped) then
+            groundFound, groundZ = GetGroundZFor_3dCoord(spawn.x, spawn.y, spawn.z + 100.0, false)
+            if groundFound then break end
+        end
+        Wait(100)
+    end
+
+    if groundFound and groundZ then
+        SetEntityCoordsNoOffset(ped, spawn.x, spawn.y, groundZ + 0.35, false, false, true)
+    else
+        SetEntityCoordsNoOffset(ped, spawn.x, spawn.y, spawn.z + 0.5, false, false, true)
+    end
+
+    SetEntityVelocity(ped, 0.0, 0.0, 0.0)
+    ClearPedTasksImmediately(ped)
+    SetEntityHeading(ped, spawn.w or spawn.heading or 0.0)
+    Wait(250)
+    return groundFound
+end
+
+local function lockAtFirstSpawn()
+    if not Config.FirstSpawn then
         print('[vn_creator] Config.FirstSpawn is missing.')
         return
     end
 
-    local ped = PlayerPedId()
     playerLocked = true
-
-    RequestCollisionAtCoord(spawn.x, spawn.y, spawn.z)
-    local timeout = GetGameTimer() + 5000
-    while not HasCollisionLoadedAroundEntity(ped) and GetGameTimer() < timeout do
-        RequestCollisionAtCoord(spawn.x, spawn.y, spawn.z)
-        Wait(50)
-    end
-
-    SetEntityCoordsNoOffset(ped, spawn.x, spawn.y, spawn.z, false, false, true)
-    SetEntityHeading(ped, spawn.w or spawn.heading or 0.0)
-    FreezeEntityPosition(ped, true)
-    SetEntityInvincible(ped, true)
-    SetPlayerControl(PlayerId(), false, 0)
+    placeAtFirstSpawn()
 end
 
 local function releaseFirstSpawn()
@@ -340,18 +362,24 @@ local function finishFirstSpawn()
     stopCamera()
     SetNuiFocus(false, false)
     SendNUIMessage({ action = 'close' })
-    releaseFirstSpawn()
-    TriggerEvent('jade_creator:closed')
     startSpawnProtect()
     applyProtect(true)
-    TriggerServerEvent('vn_creator:giveStarter')
-    TriggerServerEvent('vn_creator:fillFirstNeeds')
-    fillFirstNeeds()
-    SetTimeout(1500, function()
+
+    CreateThread(function()
+        local grounded = false
+        for _ = 1, 3 do
+            grounded = placeAtFirstSpawn()
+            if grounded then break end
+            Wait(500)
+        end
+
+        releaseFirstSpawn()
+        TriggerEvent('jade_creator:closed')
         TriggerServerEvent('vn_creator:giveStarter')
-    end)
-    SetTimeout(4000, function()
-        TriggerServerEvent('vn_creator:giveStarter')
+        TriggerServerEvent('vn_creator:fillFirstNeeds')
+        fillFirstNeeds()
+        SetTimeout(1500, function() TriggerServerEvent('vn_creator:giveStarter') end)
+        SetTimeout(4000, function() TriggerServerEvent('vn_creator:giveStarter') end)
     end)
 end
 
@@ -530,10 +558,24 @@ RegisterNetEvent('jade_creator:saveResult', function(success, message, savedSkin
         SendNUIMessage({ action = 'saving', value = false })
         notify(message or 'Character saved.')
 
-        if firstTimeOpen then
-            finishFirstSpawn()
+        local function completeSave()
+            if firstTimeOpen then
+                finishFirstSpawn()
+            else
+                closeCreator(true)
+            end
+        end
+
+        if isValidSkin(savedSkin) then
+            applySkin(savedSkin, function(applied)
+                if applied then
+                    SetTimeout(350, completeSave)
+                else
+                    completeSave()
+                end
+            end)
         else
-            closeCreator(true)
+            completeSave()
         end
     else
         savePending = false

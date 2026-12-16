@@ -355,7 +355,6 @@ RegisterNetEvent('jade_creator:save', function(rawSkin, firstTime)
 
                 setSkinCache(source, skin)
                 log(('Skin saved for %s (%d bytes)'):format(matchedIdentifier, #skinJson))
-                TriggerClientEvent('jade_creator:applySkin', source, skin)
                 TriggerClientEvent('jade_creator:saveResult', source, true, 'Character saved successfully.', skin)
                 TriggerEvent('vn_creator:server:skinSaved', source, xPlayer, skin)
                 persistFullNeeds(source)

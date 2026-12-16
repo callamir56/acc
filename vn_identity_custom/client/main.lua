@@ -154,19 +154,31 @@ local function MoveToFirstSpawn()
     local ped = PlayerPedId()
     playerLocked = true
 
-    RequestCollisionAtCoord(spawn.x, spawn.y, spawn.z)
-    local timeout = GetGameTimer() + 5000
-
-    while not HasCollisionLoadedAroundEntity(ped) and GetGameTimer() < timeout do
-        RequestCollisionAtCoord(spawn.x, spawn.y, spawn.z)
-        Wait(50)
-    end
-
-    SetEntityCoordsNoOffset(ped, spawn.x, spawn.y, spawn.z, false, false, true)
-    SetEntityHeading(ped, spawn.w or spawn.heading or 0.0)
     FreezeEntityPosition(ped, true)
     SetEntityInvincible(ped, true)
     SetPlayerControl(PlayerId(), false, 0)
+    SetEntityCoordsNoOffset(ped, spawn.x, spawn.y, spawn.z + 1.0, false, false, true)
+
+    local deadline = GetGameTimer() + 8000
+    local groundFound, groundZ = false, nil
+    while GetGameTimer() < deadline do
+        RequestCollisionAtCoord(spawn.x, spawn.y, spawn.z)
+        if HasCollisionLoadedAroundEntity(ped) then
+            groundFound, groundZ = GetGroundZFor_3dCoord(spawn.x, spawn.y, spawn.z + 100.0, false)
+            if groundFound then break end
+        end
+        Wait(100)
+    end
+
+    if groundFound and groundZ then
+        SetEntityCoordsNoOffset(ped, spawn.x, spawn.y, groundZ + 0.35, false, false, true)
+    else
+        SetEntityCoordsNoOffset(ped, spawn.x, spawn.y, spawn.z + 0.5, false, false, true)
+    end
+
+    SetEntityVelocity(ped, 0.0, 0.0, 0.0)
+    ClearPedTasksImmediately(ped)
+    SetEntityHeading(ped, spawn.w or spawn.heading or 0.0)
 end
 
 local function ReleasePlayer()
