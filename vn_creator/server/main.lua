@@ -166,7 +166,7 @@ local function fetchUserRows(source, xPlayer, callback)
         end
 
         dbQuery(
-            'SELECT id, identifier, skin, firstname, lastname FROM users WHERE identifier LIKE @suffix ORDER BY id DESC',
+            'SELECT * FROM users WHERE identifier LIKE @suffix ORDER BY id DESC',
             { ['@suffix'] = '%' .. candidate },
             function(rows, success)
                 if not success then
@@ -205,7 +205,7 @@ local function fetchUserRows(source, xPlayer, callback)
         exactIndex = exactIndex + 1
 
         dbQuery(
-            'SELECT id, identifier, skin, firstname, lastname FROM users WHERE identifier = @identifier ORDER BY id DESC',
+            'SELECT * FROM users WHERE identifier = @identifier ORDER BY id DESC',
             { ['@identifier'] = candidate },
             function(rows, success)
                 if not success then
