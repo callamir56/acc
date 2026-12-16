@@ -92,6 +92,7 @@ local function syncIdentityLocally(rawIdentity)
 
     lastIdentity = identity
     lastSex = identity.sex or lastSex
+    pcall(function() SetPlayerName(PlayerId(), identity.fullName) end)
     pcall(function()
         LocalPlayer.state:set('firstName', identity.firstname, true)
         LocalPlayer.state:set('lastName', identity.lastname, true)
@@ -188,6 +189,34 @@ local function MoveToFirstSpawn()
     SetEntityHeading(ped, spawn.w or spawn.heading or 0.0)
 end
 
+local function RestoreLastPosition(position)
+    if type(position) ~= 'table' then return false end
+    local x, y, z = tonumber(position.x), tonumber(position.y), tonumber(position.z)
+    if not x or not y or not z then return false end
+
+    local ped = PlayerPedId()
+    if not DoesEntityExist(ped) then return false end
+
+    playerLocked = true
+    FreezeEntityPosition(ped, true)
+    SetEntityInvincible(ped, true)
+    SetPlayerControl(PlayerId(), false, 0)
+    SetEntityCoordsNoOffset(ped, x, y, z + 1.0, false, false, true)
+
+    local deadline = GetGameTimer() + 8000
+    while GetGameTimer() < deadline and not HasCollisionLoadedAroundEntity(ped) do
+        RequestCollisionAtCoord(x, y, z)
+        Wait(100)
+    end
+
+    SetEntityCoordsNoOffset(ped, x, y, z, false, false, true)
+    SetEntityHeading(ped, tonumber(position.heading) or 0.0)
+    SetEntityVelocity(ped, 0.0, 0.0, 0.0)
+    ClearPedTasksImmediately(ped)
+    Wait(250)
+    return true
+end
+
 local function ReleasePlayer()
     local ped = PlayerPedId()
     if DoesEntityExist(ped) then
@@ -222,7 +251,13 @@ local function normalizeCheckResult(result)
             fullName = identity.fullName or '',
             sex = identity.sex or lastSex,
             dateofbirth = identity.dateofbirth,
-            height = identity.height
+            height = identity.height,
+            lastPosition = type(result.lastPosition) == 'table' and {
+                x = tonumber(result.lastPosition.x),
+                y = tonumber(result.lastPosition.y),
+                z = tonumber(result.lastPosition.z),
+                heading = tonumber(result.lastPosition.heading) or 0.0
+            } or nil
         }
     end
 
@@ -306,6 +341,7 @@ local function handleIdentityCheck(raw, currentToken)
 
     firstTimeFlow = false
     hasSkin = true
+    if info.lastPosition then RestoreLastPosition(info.lastPosition) end
     ReleasePlayer()
     if GetResourceState('vn_creator') == 'started' then TriggerEvent('jade_creator:requestLoad') end
 end
@@ -342,6 +378,15 @@ end)
 CreateThread(function()
     Wait(6000)
     if not isRegistered and not firstTimeFlow then CheckIdentity() end
+end)
+
+CreateThread(function()
+    while true do
+        Wait(60000)
+        if isRegistered and not firstTimeFlow then
+            TriggerServerEvent('vn_identity_custom:savePosition')
+        end
+    end
 end)
 
 RegisterNUICallback('submitIdentity', function(data, cb)

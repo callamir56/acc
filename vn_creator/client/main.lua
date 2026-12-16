@@ -24,9 +24,7 @@ local applyGeneration = 0
 local loadGeneration = 0
 local scheduleGeneration = 0
 
-local CAMERA_PRESET = { zoom = 2.30, offset = -0.55, aimY = -0.20, fov = 55.0 }
-
-local HEAD_BONE = 0x796E
+local CAMERA_PRESET = { zoom = 2.80, offset = -0.12, aimY = 1.00, fov = 52.0 }
 
 local function notify(message)
     BeginTextCommandThefeedPost('STRING')
@@ -150,14 +148,10 @@ local function updateCamera()
     SetCamFov(cam, preset.fov)
     SetEntityHeading(ped, 0.0)
 
-    local head = GetPedBoneCoords(ped, HEAD_BONE, 0.0, 0.0, 0.0)
-    if head.x == 0.0 and head.y == 0.0 and head.z == 0.0 then
-        head = GetEntityCoords(ped)
-    end
-
-    local aimX = head.x
-    local aimY = head.y
-    local aimZ = head.z + preset.aimY
+    local body = GetEntityCoords(ped)
+    local aimX = body.x
+    local aimY = body.y
+    local aimZ = body.z + preset.aimY
     local angle = math.rad(camHeading)
     local distance = math.max(0.45, math.min(6.0, preset.zoom + camZoomOffset))
     local pitch = math.rad(camPitch)

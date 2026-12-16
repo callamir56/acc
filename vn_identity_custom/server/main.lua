@@ -466,6 +466,12 @@ RegisterNetEvent('esx_identity_custom:checkIdentity', function(requestId)
             sex = user and user.sex or nil,
             height = user and user.height or nil,
             phone_number = user and user.phone_number or nil,
+            lastPosition = user and tonumber(user.last_x) and tonumber(user.last_y) and tonumber(user.last_z) and {
+                x = tonumber(user.last_x),
+                y = tonumber(user.last_y),
+                z = tonumber(user.last_z),
+                heading = tonumber(user.last_heading) or 0.0
+            } or nil,
             identifier = matchedIdentifier
         })
     end)
@@ -602,6 +608,34 @@ RegisterNetEvent('esx_identity_custom:registerIdentity', function(data)
     end)
 end)
 
+local function persistPlayerPosition(playerId)
+    local ped = GetPlayerPed(playerId)
+    if not ped or ped == 0 then return end
+
+    local coords = GetEntityCoords(ped)
+    local heading = GetEntityHeading(ped)
+    fetchUserRows(playerId, nil, function(_, identifier, success)
+        if not success or not identifier then return end
+        dbUpdate(
+            'UPDATE users SET last_x = @x, last_y = @y, last_z = @z, last_heading = @heading WHERE identifier = @identifier',
+            {
+                ['@x'] = coords.x,
+                ['@y'] = coords.y,
+                ['@z'] = coords.z,
+                ['@heading'] = heading,
+                ['@identifier'] = identifier
+            },
+            function() end
+        )
+    end)
+end
+
+RegisterNetEvent('vn_identity_custom:savePosition', function()
+    local playerId = source
+    persistPlayerPosition(playerId)
+end)
+
 AddEventHandler('playerDropped', function()
     registrationLocks[source] = nil
+    persistPlayerPosition(source)
 end)
