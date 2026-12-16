@@ -1,10 +1,10 @@
 fx_version 'cerulean'
 game 'gta5'
 
-name 'vn_creator'
+name 'P_identity_custom'
 author 'Valerian'
-description 'Character creator with direct first-time onboarding and SQL skin persistence'
-version '1.6.0'
+description 'Standalone identity registration with vn_creator and vn-hud'
+version '1.2.0'
 
 ui_page 'html/index.html'
 
@@ -13,8 +13,8 @@ files {
     'html/style.css',
     'html/script.js',
     'html/img/*.png',
-    'html/fonts/*.woff2',
-    'html/fonts/OFL.txt'
+    'html/img/registration-characters.png',
+    'html/img/persian-vice-logo.png'
 }
 
 shared_script 'config.lua'
@@ -27,5 +27,7 @@ server_scripts {
 }
 
 dependencies {
-    'oxmysql'
+    'oxmysql',
+    'P_creator'
 }
+

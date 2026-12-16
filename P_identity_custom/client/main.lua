@@ -268,11 +268,11 @@ function OpenCharacterCreator(sex)
     creatorToken = creatorToken + 1
     local currentToken = creatorToken
 
-    if GetResourceState('vn_creator') ~= 'started' then
+    if GetResourceState('P_creator') ~= 'started' then
         firstTimeFlow = false
         creatorAck = false
         ReleasePlayer()
-        print('[vn_identity_custom] vn_creator is not started; cannot open the character editor.')
+        print('[vn_identity_custom] P_creator is not started; cannot open the character editor.')
         return
     end
 
@@ -297,7 +297,7 @@ function OpenCharacterCreator(sex)
         if currentToken ~= creatorToken then return end
 
         if not creatorAck and firstTimeFlow then
-            print('[vn_identity_custom] Creator did not acknowledge opening; check that vn_creator is started.')
+            print('[vn_identity_custom] Creator did not acknowledge opening; check that P_creator is started.')
         end
     end)
 end
@@ -337,7 +337,7 @@ local function handleIdentityCheck(raw, currentToken)
     hasSkin = true
     if info.lastPosition then RestoreLastPosition(info.lastPosition) end
     ReleasePlayer()
-    if GetResourceState('vn_creator') == 'started' then TriggerEvent('jade_creator:requestLoad') end
+    if GetResourceState('P_creator') == 'started' then TriggerEvent('jade_creator:requestLoad') end
 end
 
 RegisterNetEvent('esx_identity_custom:checkIdentityResult', function(requestId, raw)
@@ -471,11 +471,8 @@ RegisterNetEvent('esx_identity_custom:registrationComplete', function(info)
     if completeIdentity.sex then lastSex = normalizeSex(completeIdentity.sex) end
     syncIdentityLocally(completeIdentity)
 
-    CreateThread(function()
-        Wait(800)
-        firstTimeFlow = true
-        OpenCharacterCreator(lastSex)
-    end)
+    firstTimeFlow = true
+    OpenCharacterCreator(lastSex)
 end)
 
 RegisterNetEvent('jade_creator:opened', function()
